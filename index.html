@@ -60,8 +60,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 46%, #31281f 0%, #171310 74%);
-      border: 1px solid #332b24;
+      background: radial-gradient(circle at 50% 48%, #283648 0%, #14171c 76%);
+      border: 1px solid #2d343f;
       border-radius: 20px;
       padding: 10px;
       overflow: hidden;
@@ -169,7 +169,7 @@
     </div>
 
     <div class="stage">
-      <div class="status" id="status">Tap FLIP to riffle pages</div>
+      <div class="status" id="status">Tap FLIP to riffle the book</div>
       <div class="book-canvas-wrap">
         <canvas id="bookCanvas"></canvas>
       </div>
@@ -199,12 +199,14 @@
     const micLabel = document.getElementById('micLabel');
     const meterBar = document.getElementById('meterBar');
 
-    let totalPages = 140;
-    let pagesLeft = 140;
+    let totalPages = 160;
+    let pagesLeft = 160;
     let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
     let gameOver = false;
+    let winnerText = '';
+    let winReason = '';
     let lastTickTime = 0;
     let lastSoundTime = 0;
     let lastStopTime = 0;
@@ -246,7 +248,7 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
-      const freq = 520 + (1 - ratioLeft) * 700 + Math.random() * 180;
+      const freq = 520 + (1 - ratioLeft) * 680 + Math.random() * 180;
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.exponentialRampToValueAtTime(160, now + 0.016);
       gain.gain.setValueAtTime(0.055, now);
@@ -264,32 +266,34 @@
       const gain = audioCtx.createGain();
       osc.type = win ? 'sine' : 'sawtooth';
       osc.frequency.setValueAtTime(win ? 580 : 155, now);
-      osc.frequency.exponentialRampToValueAtTime(win ? 880 : 42, now + 0.2);
+      osc.frequency.exponentialRampToValueAtTime(win ? 920 : 42, now + 0.22);
       gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.24);
+      osc.stop(now + 0.26);
     }
 
     function spawnLeaf(speedMult, isLast = false) {
       leaves.push({
         t: 0,
-        speed: (0.19 + Math.random() * 0.11) * speedMult,
-        lift: 0.85 + Math.random() * 0.55,
+        speed: (0.16 + Math.random() * 0.09) * speedMult,
+        curl: 0.8 + Math.random() * 0.45,
         isLast
       });
-      if (leaves.length > 16) leaves.shift();
+      if (leaves.length > 14) leaves.shift();
     }
 
     function startRound() {
-      totalPages = 120 + Math.floor(Math.random() * 110); // 120–229 pages
+      totalPages = 140 + Math.floor(Math.random() * 120); // 140–259 pages
       pagesLeft = totalPages;
       flipper = 1;
       stopper = 2;
       isFlipping = false;
       gameOver = false;
+      winnerText = '';
+      winReason = '';
       leaves.length = 0;
       rematchBtn.style.display = 'none';
       flipBtn.disabled = false;
@@ -308,6 +312,19 @@
       statusEl.textContent = `RIFFLING! P${stopper} say/tap STOP!`;
     }
 
+    function finishWithWinner(winner, reason) {
+      gameOver = true;
+      isFlipping = false;
+      pagesLeft = 0;
+      flipBtn.disabled = true;
+      stopBtn.disabled = true;
+      winnerText = `PLAYER ${winner} WINS!`;
+      winReason = reason;
+      playThud(true);
+      statusEl.textContent = `${winnerText} — ${reason}`;
+      rematchBtn.style.display = 'inline-block';
+    }
+
     function stopFlip(source = 'button') {
       const now = Date.now();
       if (!isFlipping || gameOver || now - lastStopTime < 180) return;
@@ -316,11 +333,8 @@
       isFlipping = false;
       stopBtn.disabled = true;
 
-      if (pagesLeft <= 3) {
-        gameOver = true;
-        playThud(true);
-        statusEl.textContent = `STOP (${source})! P${stopper} nails the RED last page & wins!`;
-        rematchBtn.style.display = 'inline-block';
+      if (pagesLeft <= 4) {
+        finishWithWinner(stopper, `Stopped on final page via ${source}`);
         return;
       }
 
@@ -334,151 +348,129 @@
     }
 
     function endOvershoot() {
-      gameOver = true;
-      isFlipping = false;
-      flipBtn.disabled = true;
-      stopBtn.disabled = true;
-      playThud(false);
-      statusEl.textContent = `Overshot! P${stopper} missed the RED page — P${flipper} wins!`;
-      rematchBtn.style.display = 'inline-block';
+      finishWithWinner(flipper, `P${stopper} missed the final page`);
     }
 
-    function drawBook() {
+    function drawFlipbook(now) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
 
       const ratio = Math.max(0, pagesLeft / totalPages);
-      const bookW = Math.min(w * 0.88, 520);
-      const maxStackH = Math.min(h * 0.30, 96);
-      // True zero-floor: shrinks all the way down to a razor-thin final sheet
-      const stackH = pagesLeft <= 0 ? 0 : Math.max(3, Math.round(maxStackH * ratio));
+      const cy = h * 0.5;
+      const bookH = Math.min(h * 0.52, 195);
+      const topY = cy - bookH / 2;
+      const botY = cy + bookH / 2;
 
-      // Outward-tilted 3D perspective geometry
-      const cx = w / 2;
-      const baseY = h * 0.68;
-      const depthX = bookW * 0.08;   // inward slant of back edge
-      const depthY = Math.min(h * 0.19, 68); // visible top-deck perspective
+      // Left stack width shrinks down to a thin final-page spine
+      const maxStackW = Math.min(w * 0.34, 175);
+      const stackW = gameOver ? 14 : Math.max(12, Math.round(maxStackW * ratio));
+      const rightCardW = Math.min(w * 0.54, 285);
+      const totalSpan = stackW + rightCardW;
+      const startX = Math.max(18, (w - totalSpan) / 2);
 
-      const fLeft = cx - bookW / 2;
-      const fRight = cx + bookW / 2;
-      const bLeft = fLeft + depthX;
-      const bRight = fRight - depthX * 0.45;
-      const coverThick = 11;
-
-      // Ground cast shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      // Subtle thumb/finger grip hints on the left stack (like a hand-held flipbook)
+      ctx.fillStyle = 'rgba(218, 176, 148, 0.28)';
       ctx.beginPath();
-      ctx.ellipse(cx + 8, baseY + 18, bookW * 0.54, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(startX + 4, topY + 12, 22, 14, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(startX + 4, botY - 12, 24, 16, 0.25, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bottom hardcover (3D outward tilted base)
-      ctx.fillStyle = '#472510';
-      ctx.beginPath();
-      ctx.moveTo(fLeft - 6, baseY);
-      ctx.lineTo(fRight + 6, baseY);
-      ctx.lineTo(fRight + 2, baseY + coverThick);
-      ctx.lineTo(fLeft - 2, baseY + coverThick);
-      ctx.closePath();
-      ctx.fill();
-
-      // Back top plane of empty cover when 0 pages remain
-      ctx.fillStyle = '#5c3116';
-      ctx.beginPath();
-      ctx.moveTo(fLeft - 6, baseY);
-      ctx.lineTo(fRight + 6, baseY);
-      ctx.lineTo(bRight + 4, baseY - depthY);
-      ctx.lineTo(bLeft - 4, baseY - depthY);
-      ctx.closePath();
-      ctx.fill();
-
-      // Left spine (tilted 3D)
-      const spineGrad = ctx.createLinearGradient(fLeft - 10, baseY, fLeft + 14, baseY);
-      spineGrad.addColorStop(0, '#2a1407');
-      spineGrad.addColorStop(0.55, '#6b3b1b');
-      spineGrad.addColorStop(1, '#3b1e0c');
-      ctx.fillStyle = spineGrad;
-      ctx.beginPath();
-      ctx.moveTo(fLeft - 6, baseY - stackH);
-      ctx.lineTo(fLeft + 12, baseY - stackH);
-      ctx.lineTo(fLeft + 12, baseY + coverThick);
-      ctx.lineTo(fLeft - 4, baseY + coverThick);
-      ctx.closePath();
-      ctx.fill();
-
-      // Front paper block (only drawn if pages > 0)
-      if (stackH > 0) {
-        const frontTopY = baseY - stackH;
-        const backTopY = frontTopY - depthY;
-
-        // Different color crimson RED last page resting at bottom of stack
-        const redH = Math.min(stackH, 3.5);
-        ctx.fillStyle = '#d9383a';
-        ctx.fillRect(fLeft + 12, baseY - redH, bookW - 12, redH);
-
-        // Cream thin pages above the red last page
-        if (stackH > redH) {
-          const whiteH = stackH - redH;
-          const blockGrad = ctx.createLinearGradient(fLeft, frontTopY, fRight, baseY);
-          blockGrad.addColorStop(0, '#ded4c0');
-          blockGrad.addColorStop(0.25, '#fffdf7');
-          blockGrad.addColorStop(0.85, '#eee5d2');
-          blockGrad.addColorStop(1, '#cabda4');
-          ctx.fillStyle = blockGrad;
-          ctx.fillRect(fLeft + 12, frontTopY, bookW - 12, whiteH);
-
-          // Ultra-fine horizontal sheet lines (thin paper look)
-          ctx.strokeStyle = 'rgba(65, 48, 30, 0.22)';
-          ctx.lineWidth = 0.7;
-          for (let py = frontTopY + 2; py < baseY - redH; py += 2.2) {
-            ctx.beginPath();
-            ctx.moveTo(fLeft + 12, py);
-            ctx.lineTo(fRight, py);
-            ctx.stroke();
-          }
-        }
-
-        // Right-side 3D perspective edge of the stack
-        ctx.fillStyle = '#c9bca2';
+      // Left page stack (crimson/pink edge accent + thin layered sheets)
+      if (!gameOver) {
+        const stackGrad = ctx.createLinearGradient(startX, topY, startX + stackW, topY);
+        stackGrad.addColorStop(0, '#c24b67');
+        stackGrad.addColorStop(0.22, '#f497ad');
+        stackGrad.addColorStop(0.45, '#fffdf8');
+        stackGrad.addColorStop(1, '#e7decb');
+        ctx.fillStyle = stackGrad;
         ctx.beginPath();
-        ctx.moveTo(fRight, frontTopY);
-        ctx.lineTo(bRight, backTopY);
-        ctx.lineTo(bRight, baseY - depthY);
-        ctx.lineTo(fRight, baseY);
-        ctx.closePath();
+        ctx.roundRect(startX, topY, stackW, bookH, [8, 2, 2, 8]);
         ctx.fill();
 
-        // Top facing page (RED when very close to final page!)
-        const isFinalRed = pagesLeft <= 8;
-        const topGrad = ctx.createLinearGradient(fLeft, frontTopY, bRight, backTopY);
-        if (isFinalRed) {
-          topGrad.addColorStop(0, '#e53935');
-          topGrad.addColorStop(1, '#b71c1c');
-        } else {
-          topGrad.addColorStop(0, '#fffef9');
-          topGrad.addColorStop(1, '#ede3ce');
-        }
-        ctx.fillStyle = topGrad;
-        ctx.beginPath();
-        ctx.moveTo(fLeft + 12, frontTopY);
-        ctx.lineTo(fRight, frontTopY);
-        ctx.lineTo(bRight, backTopY);
-        ctx.lineTo(bLeft + 10, backTopY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Subtle gold border on the red final page
-        if (isFinalRed) {
-          ctx.strokeStyle = '#ffd54f';
-          ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(85, 50, 62, 0.24)';
+        ctx.lineWidth = 0.8;
+        for (let px = startX + 3; px < startX + stackW - 2; px += 2.6) {
+          ctx.beginPath();
+          ctx.moveTo(px, topY + 2);
+          ctx.lineTo(px, botY - 2);
           ctx.stroke();
         }
       }
 
-      // Full-page 3D fanning sheets flipping upwards and outwards across the spine
-      const topAnchorFrontY = baseY - stackH;
-      const topAnchorBackY = topAnchorFrontY - depthY;
+      // Active right-facing / final page card
+      const cardX = startX + stackW;
+      const cardTopY = gameOver ? topY - 10 : topY + 8;
+      const cardH = gameOver ? bookH + 20 : bookH - 16;
 
+      // Drop shadow under the flipping/final page
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(cardX + 6, cardTopY + 10, rightCardW, cardH, [4, 18, 18, 4]);
+      ctx.fill();
+
+      // Card surface (turns rich crimson + gold border on the final winner page)
+      const cardGrad = ctx.createLinearGradient(cardX, cardTopY, cardX + rightCardW, cardTopY + cardH);
+      if (gameOver) {
+        cardGrad.addColorStop(0, '#c62828');
+        cardGrad.addColorStop(1, '#7f0000');
+      } else {
+        cardGrad.addColorStop(0, '#f3ead8');
+        cardGrad.addColorStop(0.35, '#fffef9');
+        cardGrad.addColorStop(1, '#f7efe0');
+      }
+      ctx.fillStyle = cardGrad;
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardTopY, rightCardW, cardH, [4, 18, 18, 4]);
+      ctx.fill();
+
+      ctx.strokeStyle = gameOver ? '#ffd54f' : 'rgba(60, 46, 35, 0.25)';
+      ctx.lineWidth = gameOver ? 3 : 1.2;
+      ctx.stroke();
+
+      // Page content: either Winner Banner on the final page or live flipbook cue
+      ctx.textAlign = 'center';
+      if (gameOver) {
+        ctx.fillStyle = '#ffd54f';
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.fillText('FINAL PAGE', cardX + rightCardW / 2, cardTopY + 34);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 24px system-ui, sans-serif';
+        ctx.fillText(winnerText, cardX + rightCardW / 2, cardTopY + cardH / 2 + 4);
+
+        ctx.fillStyle = '#ffe082';
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.fillText(winReason, cardX + rightCardW / 2, cardTopY + cardH - 26);
+      } else {
+        // Subtle pink corner bookmark showing final page is coming
+        ctx.fillStyle = pagesLeft <= 12 ? '#e53935' : '#f48fb1';
+        ctx.beginPath();
+        ctx.moveTo(cardX + rightCardW - 36, cardTopY);
+        ctx.lineTo(cardX + rightCardW - 14, cardTopY);
+        ctx.lineTo(cardX + rightCardW - 14, cardTopY + 26);
+        ctx.lineTo(cardX + rightCardW - 25, cardTopY + 18);
+        ctx.lineTo(cardX + rightCardW - 36, cardTopY + 26);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = pagesLeft <= 12 ? '#c62828' : '#3a322b';
+        ctx.font = '800 16px system-ui, sans-serif';
+        ctx.fillText(
+          pagesLeft <= 12 ? 'FINAL PAGE!' : ratio > 0.55 ? 'THICK BOOK' : 'GETTING THIN',
+          cardX + rightCardW / 2,
+          cardTopY + cardH / 2 - 4
+        );
+        ctx.fillStyle = '#7c7166';
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.fillText(
+          isFlipping ? 'Say "STOP" or tap STOP!' : 'Press FLIP to riffle',
+          cardX + rightCardW / 2,
+          cardTopY + cardH / 2 + 20
+        );
+      }
+
+      // Curving hand-held flipbook sheets whipping left -> right across the gap
       for (let i = leaves.length - 1; i >= 0; i--) {
         const lf = leaves[i];
         lf.t += lf.speed;
@@ -486,60 +478,22 @@
           leaves.splice(i, 1);
           continue;
         }
-        const p = lf.t; // 0 (right edge) -> 1 (flipped over spine)
-        const angle = p * Math.PI * 0.92;
-        const leafLen = bookW * 0.88;
-        const cosA = Math.cos(angle);
-        const sinA = Math.sin(angle);
-
-        // Anchor along left spine (outward-tilted 3D hinge)
-        const spFrontX = fLeft + 12;
-        const spBackX = bLeft + 10;
-
-        const tipFrontX = spFrontX + leafLen * cosA;
-        const tipFrontY = topAnchorFrontY - sinA * leafLen * 0.44 * lf.lift;
-        const tipBackX = spBackX + (leafLen * 0.88) * cosA;
-        const tipBackY = topAnchorBackY - sinA * leafLen * 0.40 * lf.lift;
+        const p = lf.t;
+        const sweepX = cardX + rightCardW * (0.25 + p * 0.85);
+        const bulge = Math.sin(p * Math.PI) * 34 * lf.curl;
 
         ctx.save();
-        ctx.globalAlpha = Math.max(0.2, 1 - Math.abs(p - 0.5) * 0.55);
-        ctx.fillStyle = lf.isLast ? '#e53935' : '#fffdf7';
-        ctx.strokeStyle = lf.isLast ? '#ffd54f' : 'rgba(90, 72, 52, 0.25)';
-        ctx.lineWidth = 1;
-
+        ctx.globalAlpha = Math.max(0.15, 1 - p * 0.65);
+        ctx.fillStyle = lf.isLast ? '#ef5350' : '#fffdf8';
         ctx.beginPath();
-        ctx.moveTo(spFrontX, topAnchorFrontY);
-        ctx.quadraticCurveTo(
-          (spFrontX + tipFrontX) * 0.5,
-          Math.min(topAnchorFrontY, tipFrontY) - 22 * sinA,
-          tipFrontX,
-          tipFrontY
-        );
-        ctx.lineTo(tipBackX, tipBackY);
-        ctx.quadraticCurveTo(
-          (spBackX + tipBackX) * 0.5,
-          Math.min(topAnchorBackY, tipBackY) - 18 * sinA,
-          spBackX,
-          topAnchorBackY
-        );
+        ctx.moveTo(cardX, topY + 6);
+        ctx.quadraticCurveTo(sweepX, topY - bulge * 0.35, cardX + rightCardW * (1 - p * 0.3), topY + 12);
+        ctx.lineTo(cardX + rightCardW * (1 - p * 0.3), botY - 12);
+        ctx.quadraticCurveTo(sweepX, botY + bulge * 0.35, cardX, botY - 6);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
         ctx.restore();
       }
-
-      // Qualitative label below the book
-      ctx.fillStyle = pagesLeft <= 8 ? '#ff6b6b' : 'rgba(246, 242, 233, 0.78)';
-      ctx.font = '800 12px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const label = pagesLeft <= 0
-        ? 'BOOK EMPTY!'
-        : pagesLeft <= 8
-        ? 'RED LAST PAGE!'
-        : ratio > 0.55
-        ? 'THICK STACK'
-        : 'GETTING THIN';
-      ctx.fillText(label, cx, baseY + coverThick + 28);
     }
 
     function loop(now) {
@@ -550,7 +504,7 @@
           lastTickTime = now;
           const burst = ratio < 0.25 ? 6 : ratio < 0.6 ? 4 : 2;
           pagesLeft = Math.max(0, pagesLeft - burst);
-          spawnLeaf(1.65 + (1 - ratio) * 1.5, pagesLeft <= 8);
+          spawnLeaf(1.6 + (1 - ratio) * 1.4, pagesLeft <= 12);
           playRiffleBurst(ratio);
 
           if (pagesLeft <= 0) {
@@ -559,7 +513,7 @@
         }
       }
 
-      drawBook();
+      drawFlipbook(now);
       requestAnimationFrame(loop);
     }
 
