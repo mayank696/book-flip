@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Riffle — Magic Flipbook</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5d9e'/%3E%3Crect x='11' y='15' width='42' height='34' rx='6' fill='%23fffdf7' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M32 15v34' stroke='%238b68ff' stroke-width='3'/%3E%3Ccircle cx='44' cy='27' r='6' fill='%23ffbe2e'/%3E%3C/svg%3E" />
-    <link rel="apple-touch-icon" sizes="180x180" href="icon-arcade.PNG" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-arcade.PNG" />
   <meta name="apple-mobile-web-app-title" content="Riffle" />
   <meta property="og:title" content="Riffle — Magic Flipbook" />
   <meta property="og:description" content="Catch the golden Star Zone without overshooting. Play Solo or 2-Player!" />
@@ -383,7 +383,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       pointer-events: auto;
       text-align: center;
     }
@@ -491,29 +491,6 @@
     .dare-box.done .dare-btn.done-btn {
       background: linear-gradient(180deg, #3de09d 0%, #1eb374 100%);
       box-shadow: 0 3px 0 #128051;
-    }
-
-    /* Solo Victory Trophy Banner (inside result card when you beat a Challenger) */
-    .trophy-box {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 16px;
-      background: linear-gradient(145deg, #f3ecff 0%, #fff4d6 100%);
-      border: 2px solid #c3adff;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .trophy-title {
-      font-size: 13px;
-      font-weight: 900;
-      color: #5b38c9;
-    }
-    .trophy-sub {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--ink);
     }
 
     /* Interactive Story Picker Strip */
@@ -966,7 +943,7 @@
         <canvas id="bookCanvas"></canvas>
         <div class="speech-bubble" id="speechBubble">🐼 "Whoa, close!"</div>
 
-        <!-- Prominent Winner + Interactive Dare Card -->
+        <!-- Clean 2-Part Winner + Interactive Dare Card -->
         <div class="result-overlay" id="resultOverlay">
           <div class="result-card" id="resultCard">
             <div class="res-win-row">
@@ -977,13 +954,8 @@
               </div>
             </div>
 
-            <div class="trophy-box" id="trophyBox">
-              <div class="trophy-title" id="trophyTitle">🏆 Trophy Crown Unlocked!</div>
-              <div class="trophy-sub" id="trophySub">Next Rival: 🐶 Bouncy Puppy</div>
-            </div>
-
             <div class="dare-box" id="dareBox">
-              <div class="dare-kicker" id="dareKicker">🎭 SILLY DARE TIME!</div>
+              <div class="dare-kicker" id="dareKicker">🎭 SILLY DARE!</div>
               <div class="dare-text" id="dareText">Do 3 giant bunny hops! 🐰</div>
               <div class="dare-actions">
                 <button class="dare-btn spin" id="spinDareBtn" type="button">🎲 New Dare</button>
@@ -1143,14 +1115,11 @@
     const cooldownFill = document.getElementById('cooldownFill');
     const againText = document.getElementById('againText');
 
-    // Prominent Winner + Dare Result Card elements
+    // Winner + Dare Result Card elements
     const resultOverlay = document.getElementById('resultOverlay');
     const resStickerBtn = document.getElementById('resStickerBtn');
     const resHeadline = document.getElementById('resHeadline');
     const resSub = document.getElementById('resSub');
-    const trophyBox = document.getElementById('trophyBox');
-    const trophyTitle = document.getElementById('trophyTitle');
-    const trophySub = document.getElementById('trophySub');
     const dareBox = document.getElementById('dareBox');
     const dareKicker = document.getElementById('dareKicker');
     const dareText = document.getElementById('dareText');
@@ -1252,7 +1221,6 @@
       { id: 'wand', emoji: '🪄', name: 'Magic Wand' }
     ];
 
-    // 5 Silly Solo Challengers (Single win beats & unlocks the next!)
     const CHALLENGERS = [
       {
         id: 'panda',
@@ -1336,7 +1304,6 @@
       }
     ];
 
-    // 38 Kid-Safe, High-Energy & Parent-Embarrassing Dares!
     const SILLY_DARES = [
       'Do 3 giant bunny hops right now! 🐰',
       'Make your absolute funniest silly face for 5 seconds! 🤪',
@@ -1405,7 +1372,7 @@
       return num === 1 ? displayP1Name() : (pNames[2] || 'Player 2');
     }
 
-    // Dare shuffle deck (never repeats until cycled!)
+    // Dare shuffle deck (never repeats until cycled)
     let dareDeck = [];
     function drawFreshDare(exclude = '') {
       if (dareDeck.length === 0) {
@@ -1423,7 +1390,7 @@
       return next;
     }
 
-    // Game settings & state (Solo VS Challenger by default!)
+    // Game settings & state (Solo VS Challenger by default)
     let gameMode = 'solo';          // 'solo' | '2p'
     let difficulty = 'easy';        // 'easy' | 'medium'
     let storyIdx = 0;
@@ -1437,17 +1404,17 @@
 
     let scores = { 1: 0, 2: 0 };
     let soloWins = 0;
-    const SOLO_MAX_STOPS = 3;       // Capped stops in Solo: 2 safe brakes + 3rd is Final Shot!
+    const SOLO_MAX_STOPS = 3;
     let soloStopsLeft = SOLO_MAX_STOPS;
     let missStreak = 0;
 
     // Book & physics state
-    const MIN_FLIP_MS = 350;        // Blocks 1-page micro-tapping in 2P
+    const MIN_FLIP_MS = 350;
     let totalPages = 82;
     let pagesLeft = 82;
     let baseZonePages = 5;
     let finalClingLeft = 0;
-    let flipper = 1;                // 1 = P1/You, 2 = P2/Challenger
+    let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
     let botTurnDelay = 0;
@@ -1463,11 +1430,11 @@
     let roundDare = '';
     let dareCompleted = false;
 
-    // Cheeky Speed Zooms (breaks mechanical predictability!)
+    // Cheeky Speed Zooms
     let zoomMult = 1.0;
     let zoomTarget = 1.0;
     let zoomTimer = 0.6;
-    let zoomState = 'normal';       // 'normal' | 'zoom' | 'tease'
+    let zoomState = 'normal';
 
     // Layout & animation timers
     let viewW = 360;
@@ -1726,7 +1693,6 @@
         const help = missStreak >= 2 ? 1 : 0;
         return Math.max(3, base + help);
       }
-      // 2-Player: tighter zone + invisible rubber-band if someone leads by 2+
       let zone = difficulty === 'easy' ? 6 : 4;
       const lead = scores[stopper] - scores[flipper];
       if (lead >= 4) zone -= 2;
@@ -1775,7 +1741,6 @@
       const zone = getActiveMagicZonePages();
       botIntendsOvershoot = false;
 
-      // If plenty of pages left (> 34%), Challenger takes a fun mid-book slice and passes back!
       if (pagesLeft > totalPages * 0.34) {
         const sliceFrac = rival.id === 'fox'
           ? (0.44 + Math.random() * 0.22)
@@ -1787,16 +1752,13 @@
         return;
       }
 
-      // Endgame decision for the Challenger!
       const roll = Math.random();
       if (roll < rival.overshootChance) {
         botIntendsOvershoot = true;
-        botTargetPages = -10; // Lets it fly past zero -> YOU WIN!
+        botTargetPages = -10;
       } else if (roll < rival.overshootChance + rival.catchChance) {
-        // Challenger aims right inside the Star Zone!
         botTargetPages = Math.max(1, Math.floor(Math.random() * zone) + 1);
       } else {
-        // Stops just outside the Star Zone, daring you to finish!
         botTargetPages = Math.min(pagesLeft - 4, zone + 2 + Math.floor(Math.random() * 5));
         if (botTargetPages <= zone) botTargetPages = Math.max(1, zone - 1);
       }
@@ -1938,11 +1900,9 @@
       dareBox.classList.remove('done');
       dareDoneBtn.textContent = '✅ Dare Done!';
       dareCompleted = false;
+      dareBox.style.display = 'flex';
 
       if (gameMode === '2p') {
-        trophyBox.style.display = 'none';
-        dareBox.style.display = 'flex';
-
         resStickerBtn.textContent = endReason === 'caught' ? wonSticker.emoji : pAvatars[winner];
         resHeadline.textContent = `👑 ${winName} Wins!`;
         resSub.textContent = endReason === 'caught'
@@ -1952,8 +1912,7 @@
         dareKicker.textContent = `🎭 ${loseName.toUpperCase()}'S DARE!`;
         dareText.textContent = roundDare;
       } else {
-        // Solo VS Challenger
-      if (winner === 1) {
+        if (winner === 1) {
           resStickerBtn.textContent = wonSticker.emoji;
           resHeadline.textContent = `👑 ${displayP1Name()} Wins!`;
           resSub.textContent = newlyUnlockedRival
@@ -1962,24 +1921,9 @@
             ? (isNewSticker ? `New ${wonSticker.name} Sticker! ✨` : `Caught the Star Zone! ⭐`)
             : `${rival.name} zoomed past! 🤪`;
 
-          trophyBox.style.display = 'none';
-          dareBox.style.display = 'flex';
           dareKicker.textContent = `🎭 SILLY DARE!`;
           dareText.textContent = roundDare;
-        }
-         else {
-            trophyTitle.textContent = `🏆 ${rival.emoji} ${rival.name} Defeated!`;
-            trophySub.textContent = `Tap ${wonSticker.emoji} for magic sparkles!`;
-          }
-
-          // Fun optional Victory Move dare even on Solo win!
-          dareBox.style.display = 'flex';
-          dareKicker.textContent = `🎉 WINNER'S CELEBRATION MOVE!`;
-          dareText.textContent = roundDare;
         } else {
-          trophyBox.style.display = 'none';
-          dareBox.style.display = 'flex';
-
           resStickerBtn.textContent = rival.emoji;
           resHeadline.textContent = `${rival.emoji} ${rival.name} Wins!`;
           resSub.textContent = endReason === 'short'
@@ -2072,7 +2016,6 @@
           }
         }
       } else {
-        // 2-Player Mode
         p1AvatarEl.textContent = pAvatars[1];
         p1NameEl.textContent = displayPName(1);
         p1ScoreEl.textContent = scores[1];
@@ -2190,7 +2133,6 @@
 
       if (rotateStory) {
         storyIdx = (storyIdx + 1) % STORIES.length;
-        // In Solo, automatically advance to the newly unlocked next rival!
         if (gameMode === 'solo' && newlyUnlockedRival) {
           const nextIdx = CHALLENGERS.findIndex((r) => r.id === newlyUnlockedRival.id);
           if (nextIdx >= 0) currentRivalIdx = nextIdx;
@@ -2221,7 +2163,6 @@
           stopper = 2;
         }
       } else {
-        // Solo VS Challenger: You open the flip, Challenger reacts!
         flipper = 1;
         stopper = 2;
       }
@@ -2279,7 +2220,7 @@
       isFlipping = false;
       botTurnDelay = 0;
       finalClingLeft = 0;
-      endReason = reason; // 'caught' | 'overshoot' | 'short'
+      endReason = reason;
       winner = winP;
       loser = winP === 1 ? 2 : 1;
       endClock = 0;
@@ -2319,7 +2260,6 @@
           if (navigator.vibrate) navigator.vibrate(25);
         }
       } else {
-        // 2-Player Mode: ALWAYS celebrate the winner!
         scores[winP] += 1;
         if (reason === 'caught') {
           const reward = pickRewardSticker();
@@ -2336,7 +2276,6 @@
 
       populateResultCard();
 
-      // Let the runaway butterfly/carrot zoom briefly before popping the prominent Winner + Dare Card
       clearTimeout(resultRevealTimer);
       const revealDelay = reason === 'overshoot' ? 520 : 280;
       resultRevealTimer = setTimeout(() => {
@@ -2354,7 +2293,7 @@
       const now = performance.now();
       if (!isFlipping || gameOver) return;
       if (source !== 'bot') {
-        if (gameMode === 'solo' && stopper === 2) return; // Can't tap during Challenger's stop turn
+        if (gameMode === 'solo' && stopper === 2) return;
         if (now - lastActionTime < 75) return;
         const minHold = gameMode === '2p' ? MIN_FLIP_MS : 240;
         if (now - flipStartTime < minHold) return;
@@ -2371,7 +2310,6 @@
         return;
       }
 
-      // Stopped cleanly outside the Star Zone
       playBubblePop(source === 'bot' ? 620 : 540);
       if (navigator.vibrate && source !== 'bot') navigator.vibrate(12);
 
@@ -2379,7 +2317,6 @@
         if (stopper === 1) {
           soloStopsLeft -= 1;
           if (soloStopsLeft <= 0) {
-            // Capped stops: Final Shot missed the Star Zone!
             finishRound('short', 2);
             return;
           }
@@ -2536,7 +2473,6 @@
         ctx.fillText('🐱', heroX - 18, shipY + 14);
       }
 
-      // Speed zoom lines when cheeky burst hits!
       if (isFlipping && zoomState === 'zoom') {
         ctx.strokeStyle = 'rgba(255, 93, 158, 0.35)';
         ctx.lineWidth = 2;
@@ -2570,7 +2506,6 @@
     }
 
     function drawEndBackground(foldX, topY, openPageW, bookH, botY, story) {
-      const cx = foldX + openPageW / 2;
       const cy = topY + bookH * 0.5;
 
       ctx.save();
@@ -2590,7 +2525,6 @@
       ctx.strokeRect(foldX + 8, topY + 8, openPageW - 16, bookH - 16);
       ctx.restore();
 
-      // Funny flying runaway prize on overshoot!
       if (endReason === 'overshoot' && endClock < 0.85) {
         const p = endClock / 0.85;
         const flyEmoji = story.id === 'puppy' ? '🦋' : story.id === 'bunny' ? '🥕' : story.id === 'unicorn' ? '🌈' : '🚀';
@@ -2848,7 +2782,6 @@
       lastFrameTime = now;
       clockSec += dt;
 
-      // Protected Play Again unlock (~0.95s)
       if (gameOver && !playAgainReady) {
         const elapsed = now - roundEndedAt;
         const pct = Math.min(100, Math.round((elapsed / 950) * 100));
@@ -2868,7 +2801,6 @@
         }
       }
 
-      // Solo Challenger auto-flip beat
       if (gameMode === 'solo' && !gameOver && !isFlipping && flipper === 2 && botTurnDelay > 0) {
         botTurnDelay -= dt;
         if (botTurnDelay <= 0) {
@@ -2877,19 +2809,16 @@
         }
       }
 
-      // Active flipping with brisk pace + Cheeky Speed Zooms
       if (isFlipping && !gameOver) {
         if (pagesLeft > 0) {
           const ratio = Math.max(0, pagesLeft / totalPages);
           const progress = 1 - ratio;
           const activeZone = getActiveMagicZonePages();
-          const inMagic = pagesLeft <= activeZone;
 
           zoomTimer -= dt;
           if (zoomTimer <= 0) pickNextZoom(progress);
           zoomMult += (zoomTarget - zoomMult) * Math.min(1, dt * 5.2);
 
-          // Stays brisk all the way through the Star Zone (no super-slow 12.5 crawl!)
           const basePps = difficulty === 'easy'
             ? (23 + progress * 12)
             : (28 + progress * 15);
@@ -2906,7 +2835,6 @@
             playPaperFlip(ratio, pagesLeft <= activeZone, zoomMult);
           }
 
-          // Challenger AI Stop Trigger
           if (gameMode === 'solo' && stopper === 2 && !botIntendsOvershoot) {
             if (pagesLeft <= botTargetPages && (now - flipStartTime) >= 420) {
               triggerStop('bot');
@@ -2914,7 +2842,6 @@
           }
 
           if (isFlipping && pagesLeft <= 0) {
-            // Crisp, fair cling (~0.15s Easy, ~0.08s Tricky) — no more 0.55s freebie!
             finalClingLeft = difficulty === 'easy' ? 0.15 : 0.08;
             spawnLeaf(true);
             syncUI();
@@ -2933,7 +2860,6 @@
       requestAnimationFrame(loop);
     }
 
-    // Build avatar picker buttons
     function buildAvatarPicker(container, pNum) {
       container.innerHTML = '';
       AVATARS.forEach((emo) => {
@@ -3013,7 +2939,6 @@
       syncUI();
     }
 
-    // Interactive Dare Card Buttons
     resStickerBtn.addEventListener('click', () => {
       unlockAudio();
       playSparkleNote();
@@ -3040,7 +2965,6 @@
       if (navigator.vibrate) navigator.vibrate([15, 25, 35]);
     });
 
-    // Desktop keyboard support (Space / Enter / Esc)
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (e.target.closest('input, textarea')) {
@@ -3068,7 +2992,6 @@
       }
     });
 
-    // Mode toggle bindings
     modeSoloBtn.addEventListener('pointerup', (e) => {
       e.preventDefault();
       unlockAudio();
@@ -3175,7 +3098,6 @@
       unlockAudio();
     }, { passive: false });
 
-    // Voice STOP button
     async function toggleMic() {
       if (micEnabled) {
         micEnabled = false;
