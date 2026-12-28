@@ -31,6 +31,11 @@
       user-select: none;
       touch-action: none;
     }
+    input {
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
+    }
     html, body {
       position: fixed;
       inset: 0;
@@ -62,14 +67,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       z-index: 20;
     }
     .brand {
       font-family: var(--serif);
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
       color: var(--gold);
       opacity: 0.92;
@@ -79,7 +84,7 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .mode-seg {
       display: inline-flex;
@@ -89,14 +94,14 @@
       border: 1px solid var(--border);
     }
     .mode-opt {
-      padding: 4px 8px;
+      padding: 4px 7.5px;
       border-radius: 999px;
       border: none;
       background: transparent;
       color: var(--muted);
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
     }
@@ -108,14 +113,14 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5.5px 9px;
+      padding: 5px 8px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
       color: var(--muted);
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -123,6 +128,12 @@
       border-color: rgba(212, 185, 138, 0.56);
       color: var(--gold);
       background: rgba(212, 185, 138, 0.09);
+    }
+    .top-pill.kids-link {
+      text-decoration: none;
+      border-color: rgba(244, 143, 177, 0.55);
+      color: #ffb8d0;
+      background: rgba(244, 143, 177, 0.12);
     }
     .mic-dot {
       width: 5.5px;
@@ -146,7 +157,7 @@
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
       display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       z-index: 40;
     }
     .settings-popover.open { display: flex; }
@@ -215,7 +226,9 @@
       border: 1px solid rgba(255, 255, 255, 0.08);
       opacity: 0.58;
       will-change: transform, opacity;
+      min-width: 0;
     }
+    .p-card.editable { cursor: pointer; }
     .p-card.acting {
       opacity: 1;
       transform: translateY(-1px);
@@ -255,16 +268,20 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
+      padding-right: 6px;
     }
     .p-title-row {
       display: flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
     }
     .p-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
     .p-card.p1 .p-dot { background: var(--p1); }
     .p-card.p2 .p-dot { background: var(--p2); }
@@ -273,9 +290,12 @@
     .p-name {
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .p-role {
       font-size: 9.5px;
@@ -283,6 +303,9 @@
       letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .p-card.p1.acting .p-role { color: var(--p1); }
     .p-card.p2.acting .p-role { color: var(--p2); }
@@ -296,6 +319,7 @@
       font-weight: 700;
       line-height: 1;
       color: var(--ivory);
+      flex-shrink: 0;
     }
 
     /* Main studio stage */
@@ -513,7 +537,7 @@
       pointer-events: none;
     }
 
-    /* Translucent How-to-Play Overlay Card */
+    /* Translucent Guide & Player Names Overlay Cards */
     .guide-overlay {
       position: fixed;
       inset: 0;
@@ -534,7 +558,7 @@
       max-width: 360px;
       padding: 20px 18px 18px;
       border-radius: 20px;
-      background: rgba(24, 20, 17, 0.9);
+      background: rgba(24, 20, 17, 0.92);
       border: 1px solid rgba(212, 185, 138, 0.36);
       box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex;
@@ -597,6 +621,34 @@
       box-shadow: 0 8px 22px rgba(212, 185, 138, 0.24);
     }
     .guide-cta:active { transform: scale(0.97); }
+    .name-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .name-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 4px;
+    }
+    .name-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 185, 138, 0.34);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ivory);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-field input:focus {
+      border-color: var(--gold-bright);
+    }
   </style>
 </head>
 <body>
@@ -614,6 +666,7 @@
           <span class="mic-dot"></span>
           <span id="micBtnText">Mic</span>
         </button>
+        <a class="top-pill kids-link" href="kids.html">Kids</a>
       </div>
     </div>
 
@@ -644,11 +697,12 @@
           <button class="set-chip" data-speed="steady" type="button">Steady</button>
         </div>
       </div>
+      <button class="set-guide-btn" id="openNamesBtn" type="button">✎ &nbsp;Player Names</button>
       <button class="set-guide-btn" id="openGuideBtn" type="button">? &nbsp;How to Play</button>
     </div>
 
     <div class="players-bar">
-      <div class="p-card p1 acting" id="p1Card">
+      <div class="p-card p1 acting editable" id="p1Card">
         <div class="p-left">
           <div class="p-title-row">
             <span class="p-dot"></span>
@@ -658,7 +712,7 @@
         </div>
         <div class="p-score" id="p1Score">0</div>
       </div>
-      <div class="p-card p2" id="p2Card">
+      <div class="p-card p2 editable" id="p2Card">
         <div class="p-left">
           <div class="p-title-row">
             <span class="p-dot"></span>
@@ -717,7 +771,7 @@
           </li>
           <li class="guide-item">
             <strong>2-Player Mode</strong>
-            Alternate turns—one flips, the other taps or shouts <b>STOP</b> (enable Mic). Overshoot zero and your opponent takes the point.
+            Alternate turns—one flips, the other taps or shouts <b>STOP</b> (enable Mic). Overshoot zero and your opponent takes the point. Tap any player card to set names.
           </li>
           <li class="guide-item">
             <strong>Solo Mode</strong>
@@ -727,21 +781,42 @@
         <button class="guide-cta" id="closeGuideBtn" type="button">Got It</button>
       </div>
     </div>
+
+    <!-- Player Names Modal -->
+    <div class="guide-overlay" id="namesOverlay" role="dialog" aria-modal="true" aria-label="Player Names">
+      <div class="guide-card" id="namesCard">
+        <div class="guide-kicker">2-Player Setup</div>
+        <h2 class="guide-title">Who Is Playing?</h2>
+        <div class="name-inputs">
+          <div class="name-field">
+            <label for="p1Input">Player 1 Name</label>
+            <input id="p1Input" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" />
+          </div>
+          <div class="name-field">
+            <label for="p2Input">Player 2 Name</label>
+            <input id="p2Input" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" />
+          </div>
+        </div>
+        <button class="guide-cta" id="saveNamesBtn" type="button">Save Names</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    // Strict iOS Safari double-tap & pinch zoom lockout
+    // Strict iOS Safari double-tap & pinch zoom lockout (keeps inputs, links, and name modal native)
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('touchstart', (e) => {
+      if (e.target.closest('input, a, #namesOverlay')) return;
       unlockAudio();
       if (e.touches.length > 1) e.preventDefault();
     }, { passive: false });
 
     let lastTouchEndAt = 0;
     document.addEventListener('touchend', (e) => {
+      if (e.target.closest('input, a, #namesOverlay')) return;
       const now = Date.now();
       if (now - lastTouchEndAt <= 400) e.preventDefault();
       lastTouchEndAt = now;
@@ -789,6 +864,22 @@
     const closeGuideBtn = document.getElementById('closeGuideBtn');
     const GUIDE_STORAGE_KEY = 'riffle_guide_seen_v1';
 
+    const namesOverlay = document.getElementById('namesOverlay');
+    const namesCard = document.getElementById('namesCard');
+    const openNamesBtn = document.getElementById('openNamesBtn');
+    const saveNamesBtn = document.getElementById('saveNamesBtn');
+    const p1Input = document.getElementById('p1Input');
+    const p2Input = document.getElementById('p2Input');
+
+    // Shared custom player names (synced with kids.html)
+    let playerNames = {
+      1: (localStorage.getItem('riffle_p1_name') || '').trim() || 'Player 1',
+      2: (localStorage.getItem('riffle_p2_name') || '').trim() || 'Player 2'
+    };
+    function pName(num) {
+      return playerNames[num] || `Player ${num}`;
+    }
+
     // Thickness presets: physical stack ratio + page range + Solo stop budget
     const THICK_PRESETS = {
       thin:  { label: 'Thin',  min: 48,  extra: 26, stackScale: 0.58, soloStops: 3 },
@@ -824,14 +915,14 @@
     let twoPRoundsPlayed = 0;
     let twoPWinStreak = { 1: 0, 2: 0 };
     let twoPLossStreak = { 1: 0, 2: 0 };
-    let twoPMercyThreshold = { 1: 2, 2: 2 };  // Starts small, scales up with rounds!
+    let twoPMercyThreshold = { 1: 2, 2: 2 };
     let twoPMercyWinsLeft = { 1: 0, 2: 0 };
 
     let soloPoints = 0;
     let soloStreak = 0;
     let soloBestStreak = 0;
     let soloLossStreak = 0;
-    let soloMercyThreshold = 2 + Math.floor(Math.random() * 2); // Starts small (2–3), then random 2–4
+    let soloMercyThreshold = 2 + Math.floor(Math.random() * 2);
     let soloMercyWinsLeft = 0;
     let soloStopsMax = 4;
     let soloStopsLeft = 4;
@@ -839,9 +930,9 @@
     let soloCurrentPauseDur = 1.05;
 
     // Active book challenge state
-    let activeMod = 'normal';         // 'normal' | 'golden' | 'ghost' | 'earlyBlind' | 'heavy'
+    let activeMod = 'normal';
     let currentBlindStart = BASE_BLIND_ZONE_START;
-    let mercyClingLeft = 0;           // Soft cling ONLY when subtle mercy lag is active
+    let mercyClingLeft = 0;
 
     // Round state
     let totalPages = 135;
@@ -849,7 +940,7 @@
     let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
-    let isCoasting = false;           // Realistic thumb-slide coasting after STOP
+    let isCoasting = false;
     let coastPagesLeft = 0;
     let coastVelocity = 0;
     let coastSource = 'tap';
@@ -864,11 +955,11 @@
     let winBadge = '';
     let winBonusLine = '';
 
-    // Dynamic speed oscillator (unpredictable bursts & teases)
+    // Dynamic speed oscillator
     let dynSpeedMult = 1.0;
     let dynTargetMult = 1.0;
     let dynNextShiftIn = 0.55;
-    let dynPaceTag = 'steady'; // 'surge' | 'tease' | 'steady'
+    let dynPaceTag = 'steady';
 
     // Cached layout & animation timers
     let viewW = 360;
@@ -997,7 +1088,6 @@
         }
       };
 
-      // Re-attach live microphone stream if Voice Stop was active before tab switch
       if (micEnabled && micStream) {
         if (micStream.active) {
           try {
@@ -1008,7 +1098,6 @@
             micData = new Uint8Array(analyser.frequencyBinCount);
           } catch (_) {}
         } else {
-          // iOS revoked the mic track while backgrounded — cleanly reset mic button
           micEnabled = false;
           micStream = null;
           cancelAnimationFrame(micRaf);
@@ -1024,8 +1113,6 @@
     function unlockAudio() {
       applyAudioSession();
 
-      // Returning to a backgrounded Safari tab often wedges the old AudioContext in 'interrupted'
-      // or silently detaches it from hardware — rebuild synchronously inside the user gesture!
       const mustRebuild = !audioCtx ||
         audioCtx.state === 'closed' ||
         audioCtx.state === 'interrupted' ||
@@ -1263,7 +1350,6 @@
 
       if (inBlindZone) {
         if (isPhantom) {
-          // Dramatic fake-out slow crawl alternating with sudden snap!
           if (dynPaceTag === 'tease') {
             dynTargetMult = 1.34 + Math.random() * 0.34 + heatBoost;
             dynPaceTag = 'surge';
@@ -1342,13 +1428,13 @@
         if (endOutcome === 'win') {
           label = gameMode === 'solo'
             ? `Winning Page · Streak ${soloStreak}`
-            : `Winning Page · Player ${winner}`;
+            : `Winning Page · ${pName(winner)}`;
         } else if (endOutcome === 'short') {
           label = 'Out of Stops · Stopped Early';
         } else {
           label = gameMode === 'solo'
             ? 'Overshot · Streak Reset'
-            : `Overshot · P${slippedPlayer} Missed`;
+            : `Overshot · ${pName(slippedPlayer)} Missed`;
         }
       } else if (soloPauseLeft > 0) {
         tier = 'solo-pause-' + (inBlindZone ? 'blind' : Math.floor(gonePct / 5));
@@ -1496,13 +1582,13 @@
         }
       } else {
         // 2-Player Mode
-        p1Name.textContent = twoPWinStreak[1] >= 2 ? `Player 1 · 🔥${twoPWinStreak[1]}` : 'Player 1';
-        p2Name.textContent = twoPWinStreak[2] >= 2 ? `Player 2 · 🔥${twoPWinStreak[2]}` : 'Player 2';
+        p1Name.textContent = twoPWinStreak[1] >= 2 ? `${pName(1)} · 🔥${twoPWinStreak[1]}` : pName(1);
+        p2Name.textContent = twoPWinStreak[2] >= 2 ? `${pName(2)} · 🔥${twoPWinStreak[2]}` : pName(2);
         p1ScoreEl.textContent = scores[1];
         p2ScoreEl.textContent = scores[2];
 
-        p1Card.className = 'p-card p1';
-        p2Card.className = 'p-card p2';
+        p1Card.className = 'p-card p1 editable';
+        p2Card.className = 'p-card p2 editable';
         btnPauseFill.style.width = '0%';
 
         if (gameOver) {
@@ -1514,15 +1600,15 @@
           if (endOutcome === 'win') {
             p1Role.textContent = winner === 1 ? 'Winner · Caught!' : 'Outplayed';
             p2Role.textContent = winner === 2 ? 'Winner · Caught!' : 'Outplayed';
-            statusLine.textContent = `Player ${winner} caught the winning page!`;
+            statusLine.textContent = `${pName(winner)} caught the winning page!`;
             roundEndedNote.textContent = activeMod === 'golden'
-              ? `Golden Victory · Player ${winner} Claims +2`
-              : `Victory · Player ${winner} Wins This Book`;
+              ? `Golden Victory · ${pName(winner)} Claims +2`
+              : `Victory · ${pName(winner)} Wins This Book`;
           } else {
             p1Role.textContent = winner === 1 ? 'Winner' : 'Overshot!';
             p2Role.textContent = winner === 2 ? 'Winner' : 'Overshot!';
-            statusLine.textContent = `Overshot! P${slippedPlayer} was late — P${winner} wins!`;
-            roundEndedNote.textContent = `Overshot · Player ${winner} Takes the Point`;
+            statusLine.textContent = `Overshot! ${pName(slippedPlayer)} was late — ${pName(winner)} wins!`;
+            roundEndedNote.textContent = `Overshot · ${pName(winner)} Takes the Point`;
           }
           actionBtn.style.display = 'none';
           newBookWrap.style.display = 'flex';
@@ -1538,28 +1624,28 @@
             p1Role.textContent = stopper === 1 ? 'Call Stop!' : 'Flipping';
             p2Role.textContent = stopper === 2 ? 'Call Stop!' : 'Flipping';
             statusLine.textContent = inBlindZone
-              ? `Razor edge — Player ${stopper}, read the stack!`
-              : `Player ${stopper}, call stop`;
+              ? `Razor edge — ${pName(stopper)}, read the stack!`
+              : `${pName(stopper)}, call stop`;
             actionBtn.className = 'action-btn state-stop';
             btnPlayerTag.style.background = playerColorHex(stopper);
             btnLabel.textContent = 'STOP';
             btnSub.textContent = micEnabled
-              ? `Player ${stopper} — tap or shout "STOP"`
-              : `Player ${stopper} — catch last ${catchWindowPages}p (watch momentum!)`;
+              ? `${pName(stopper)} — tap or shout "STOP"`
+              : `${pName(stopper)} — catch last ${catchWindowPages}p (watch momentum!)`;
           } else {
             p1Role.textContent = flipper === 1 ? 'Tap Flip' : 'Ready to Stop';
             p2Role.textContent = flipper === 2 ? 'Tap Flip' : 'Ready to Stop';
             statusLine.textContent = pagesLeft === totalPages
               ? (activeMod !== 'normal'
-                  ? `${CHAPTER_MODS[activeMod].name} — Player ${flipper} flips.`
-                  : `Player ${flipper} opens the riffle.`)
+                  ? `${CHAPTER_MODS[activeMod].name} — ${pName(flipper)} flips.`
+                  : `${pName(flipper)} opens the riffle.`)
               : inBlindZone
-              ? `Paper-thin! Player ${flipper} flips — stay sharp!`
-              : `Stopped clean. Player ${flipper} takes the spine.`;
+              ? `Paper-thin! ${pName(flipper)} flips — stay sharp!`
+              : `Stopped clean. ${pName(flipper)} takes the spine.`;
             actionBtn.className = 'action-btn state-flip';
             btnPlayerTag.style.background = playerColorHex(flipper);
             btnLabel.textContent = 'FLIP';
-            btnSub.textContent = `Player ${flipper} starts the riffle`;
+            btnSub.textContent = `${pName(flipper)} starts the riffle`;
           }
         }
       }
@@ -1642,7 +1728,6 @@
         ? soloMercyWinsLeft > 0
         : (twoPMercyWinsLeft[1] > 0 || twoPMercyWinsLeft[2] > 0);
 
-      // Keep early rounds & mercy rounds fair and clean
       if (heat < 2 || anyMercy) {
         activeMod = 'normal';
         currentBlindStart = BASE_BLIND_ZONE_START;
@@ -1662,7 +1747,6 @@
         activeMod = 'normal';
       }
 
-      // Higher streaks gently push the blind zone earlier even on standard volumes
       const heatTrim = Math.min(0.08, Math.max(0, (heat - 2) * 0.02));
       currentBlindStart = activeMod === 'earlyBlind'
         ? 0.60
@@ -1801,10 +1885,9 @@
           soloPoints = 0;
           soloLossStreak += 1;
           if (soloMercyWinsLeft <= 0 && soloLossStreak >= soloMercyThreshold) {
-            // Subtle recovery window so player can land a couple of wins after ~3 losses
             soloMercyWinsLeft = 2;
             soloLossStreak = 0;
-            soloMercyThreshold = 2 + Math.floor(Math.random() * 3); // Randomly 2, 3, or 4 next time
+            soloMercyThreshold = 2 + Math.floor(Math.random() * 3);
           }
         }
       } else {
@@ -1822,8 +1905,7 @@
           twoPMercyWinsLeft[winPlayer] -= 1;
         }
         if (twoPMercyWinsLeft[loser] <= 0 && twoPLossStreak[loser] >= twoPMercyThreshold[loser]) {
-          // Starts small (2 losses), then increases threshold as match difficulty climbs
-          twoPMercyWinsLeft[loser] = 1 + Math.floor(Math.random() * 2); // 1–2 catchable rounds
+          twoPMercyWinsLeft[loser] = 1 + Math.floor(Math.random() * 2);
           twoPLossStreak[loser] = 0;
           const nextBase = Math.min(4, 2 + Math.floor(twoPRoundsPlayed / 4));
           twoPMercyThreshold[loser] = nextBase + Math.floor(Math.random() * 2);
@@ -1842,7 +1924,7 @@
           : (gameMode === 'solo' && soloStopsUsed === 1)
           ? 'BLIND SNIPER'
           : 'WINNING PAGE';
-        winTitle = gameMode === 'solo' ? 'You Caught It!' : `Player ${winPlayer} Wins`;
+        winTitle = gameMode === 'solo' ? 'You Caught It!' : `${pName(winPlayer)} Wins`;
         const marginTxt = marginPages <= 1
           ? 'Exact final page!'
           : `${marginPages} pages from the end`;
@@ -1855,15 +1937,15 @@
         winMeta = `${marginPages} pages still left in the book`;
       } else {
         winBadge = 'OVERSHOT!';
-        winTitle = gameMode === 'solo' ? 'Too Late!' : `Player ${winPlayer} Wins`;
+        winTitle = gameMode === 'solo' ? 'Too Late!' : `${pName(winPlayer)} Wins`;
         if (coastedOver) {
           winMeta = gameMode === 'solo'
             ? 'Thumb momentum carried the last page past'
-            : `P${stopper}'s stop slid past the final page`;
+            : `${pName(stopper)}'s stop slid past the final page`;
         } else {
           winMeta = gameMode === 'solo'
             ? 'The final page flew right off the cover'
-            : `Player ${stopper} ran out of pages`;
+            : `${pName(stopper)} ran out of pages`;
         }
       }
 
@@ -1907,7 +1989,6 @@
         return;
       }
 
-      // Clean mid-book stop
       playBookSnap();
       if (navigator.vibrate) navigator.vibrate(12);
 
@@ -1947,7 +2028,6 @@
       const mercy = isMercyActive();
       const heat = getHeatLevel();
 
-      // If caught right on the soft mercy cling, lock the win immediately
       if (mercy && mercyClingLeft > 0) {
         coastPagesLeft = 0;
         coastVelocity = 0;
@@ -1955,7 +2035,6 @@
         return;
       }
 
-      // Realistic paper friction coast (reduced during mercy lag, amplified on Heavy Stock & high streaks)
       let slideMult = mercy ? 0.42 : (1 + Math.min(0.28, heat * 0.045));
       if (activeMod === 'heavy' && !mercy) slideMult *= 1.35;
       if (gameMode === '2p' && twoPRoundsPlayed < 2 && !mercy) slideMult *= 0.80;
@@ -2150,7 +2229,8 @@
     function drawEndState(foldX, topY, openPageW, bookH, botY) {
       const cx = foldX + openPageW / 2;
       const cy = topY + bookH * 0.5;
-      const titlePx = Math.min(31, Math.round(openPageW * 0.122));
+      const lenScale = winTitle.length > 13 ? 13 / winTitle.length : 1;
+      const titlePx = Math.max(20, Math.min(31, Math.round(openPageW * 0.122 * lenScale)));
 
       if (endOutcome === 'win') {
         const settleP = Math.min(1, endClock / 0.38);
@@ -2764,7 +2844,6 @@
       lastFrameTime = now;
       clockSec += dt;
 
-      // Protected Play Again button unlock
       if (gameOver && !playAgainReady) {
         const elapsed = now - roundEndedAt;
         const pct = Math.min(100, Math.round((elapsed / PLAY_AGAIN_LOCK_MS) * 100));
@@ -2780,7 +2859,6 @@
         }
       }
 
-      // Solo Mode auto-resume pause countdown
       if (gameMode === 'solo' && !gameOver && !isFlipping && !isCoasting && soloPauseLeft > 0) {
         soloPauseLeft -= dt;
         const pct = Math.min(100, Math.max(0, Math.round((1 - soloPauseLeft / soloCurrentPauseDur) * 100)));
@@ -2796,7 +2874,6 @@
         }
       }
 
-      // Coasting slide right after tapping STOP
       if (isCoasting && !gameOver) {
         const stepPages = Math.min(coastPagesLeft, coastVelocity * dt);
         coastPagesLeft -= stepPages;
@@ -2819,7 +2896,6 @@
         }
       }
 
-      // Active flipping — streak difficulty scaling + subtle loss-streak mercy lag
       if (isFlipping && !gameOver) {
         const mercy = isMercyActive();
         const heat = getHeatLevel();
@@ -2839,7 +2915,6 @@
           }
 
           const sizePace = activeThicknessKey === 'thin' ? 0.72 : activeThicknessKey === 'thick' ? 1.15 : 1.0;
-          // Early 2P rounds start slightly calmer; difficulty ramps steadily with streak/heat
           let diffMult = 1 + Math.min(0.40, heat * 0.06);
           if (gameMode === '2p' && twoPRoundsPlayed < 2 && heat === 0) diffMult = 0.88;
           if (activeMod === 'golden') diffMult *= 1.08;
@@ -2847,7 +2922,6 @@
           let basePagesPerSec = (28 + progress * 18) * sizePace * diffMult;
           currentPagesPerSec = basePagesPerSec * dynSpeedMult;
 
-          // Subtle mercy lag after ~3 losses (gentle natural slowdown in the final 28% so player can catch)
           if (mercy && progress >= 0.72) {
             const lagFactor = Math.max(0.56, 0.78 - ((progress - 0.72) / 0.28) * 0.22);
             currentPagesPerSec = Math.min(currentPagesPerSec * lagFactor, 21);
@@ -2868,12 +2942,10 @@
 
           if (pagesLeft <= 0) {
             if (mercy) {
-              // Brief soft mercy cling on the very last sheet before overshooting
               mercyClingLeft = 0.16;
               spawnLeaf(0.7, true);
               playPaperFlutter(0, true, 0.85);
             } else {
-              // Immediate genuine overshoot
               concludeRound('overshoot', flipper, 'Overshot', 0, false);
             }
           } else {
@@ -3139,6 +3211,46 @@
         unlockAudio();
         closeGuide();
       }
+    });
+
+    // Player Names Modal controls
+    function openNamesModal() {
+      settingsPopover.classList.remove('open');
+      p1Input.value = playerNames[1] === 'Player 1' ? '' : playerNames[1];
+      p2Input.value = playerNames[2] === 'Player 2' ? '' : playerNames[2];
+      namesOverlay.classList.add('open');
+    }
+
+    function saveNames() {
+      playerNames[1] = p1Input.value.trim() || 'Player 1';
+      playerNames[2] = p2Input.value.trim() || 'Player 2';
+      try {
+        localStorage.setItem('riffle_p1_name', playerNames[1]);
+        localStorage.setItem('riffle_p2_name', playerNames[2]);
+      } catch (_) {}
+      namesOverlay.classList.remove('open');
+      unlockAudio();
+      syncUI();
+    }
+
+    openNamesBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openNamesModal();
+    });
+    saveNamesBtn.addEventListener('click', saveNames);
+    [p1Input, p2Input].forEach((inp) => {
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveNames();
+      });
+    });
+    namesOverlay.addEventListener('click', (e) => {
+      if (!namesCard.contains(e.target)) namesOverlay.classList.remove('open');
+    });
+    [p1Card, p2Card].forEach((card) => {
+      card.addEventListener('pointerup', () => {
+        if (gameMode === '2p' && !isFlipping && !isCoasting && !gameOver) openNamesModal();
+      });
     });
 
     try {
