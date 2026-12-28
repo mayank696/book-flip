@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Riffle Pro — Book Flip Stop</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1512'/%3E%3Crect x='11' y='15' width='42' height='34' rx='6' fill='%23f6efe2' stroke='%23d4b98a' stroke-width='3'/%3E%3Cpath d='M32 15v34' stroke='%23c93237' stroke-width='3'/%3E%3Ccircle cx='44' cy='27' r='5' fill='%23d4b98a'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1512'/%3E%3Crect x='11' y='15' width='42' height='34' rx='6' fill='%23f6efe2' stroke='%23d4b98a' stroke-width='3'/%3E%3Cpath d='M32 15v34' stroke='%23c93237' stroke-width='3'/%3E%3Ccircle cx='44' cy='27' r='5' fill='%23d4b98a'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b0a09;
@@ -225,7 +225,7 @@
       cursor: pointer;
     }
 
-    /* Player / Solo Status Cards */
+    /* Player / Table Rival Status Cards */
     .players-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -259,10 +259,22 @@
       border-color: rgba(188, 146, 230, 0.78);
       box-shadow: 0 0 0 1px rgba(188, 146, 230, 0.2), 0 6px 20px rgba(188, 146, 230, 0.16);
     }
-    .p-card.solo-stat {
-      opacity: 0.94;
-      background: rgba(212, 185, 138, 0.05);
-      border-color: rgba(212, 185, 138, 0.24);
+    .p-card.solo-rival {
+      opacity: 0.82;
+      background: rgba(212, 185, 138, 0.045);
+      border-color: rgba(212, 185, 138, 0.22);
+      cursor: pointer;
+    }
+    .p-card.solo-rival.acting {
+      opacity: 1;
+      background: rgba(212, 185, 138, 0.12);
+      border-color: rgba(235, 209, 151, 0.72);
+      box-shadow: 0 0 0 1px rgba(212, 185, 138, 0.2), 0 6px 20px rgba(212, 185, 138, 0.14);
+    }
+    .p-card.window-tight {
+      border-color: rgba(217, 65, 70, 0.78) !important;
+      background: rgba(217, 65, 70, 0.12) !important;
+      box-shadow: 0 0 18px rgba(217, 65, 70, 0.18) !important;
     }
     .p-card.won {
       opacity: 1;
@@ -296,7 +308,8 @@
     }
     .p-card.p1 .p-dot { background: var(--p1); }
     .p-card.p2 .p-dot { background: var(--p2); }
-    .p-card.solo-stat .p-dot { background: var(--gold); }
+    .p-card.solo-rival .p-dot { background: var(--gold); }
+    .p-card.window-tight .p-dot { background: var(--alert); }
     .p-name {
       font-size: 11.5px;
       font-weight: 700;
@@ -310,7 +323,7 @@
     .p-role {
       font-size: 9.5px;
       font-weight: 700;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
       white-space: nowrap;
@@ -319,16 +332,21 @@
     }
     .p-card.p1.acting .p-role { color: var(--p1); }
     .p-card.p2.acting .p-role { color: var(--p2); }
-    .p-card.solo-stat .p-role { color: var(--gold-dim); }
+    .p-card.solo-rival .p-role { color: var(--gold-dim); }
+    .p-card.solo-rival.acting .p-role { color: var(--gold-bright); }
+    .p-card.window-tight .p-role { color: #ff7b80 !important; }
     .p-card.won .p-role { color: var(--gold-bright); }
     .p-card.lost-slip .p-role { color: #ef6d71; }
     .p-score {
       font-family: var(--serif);
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 700;
       line-height: 1;
       color: var(--ivory);
       flex-shrink: 0;
+    }
+    .p-card.solo-rival .p-score {
+      color: var(--gold-bright);
     }
 
     /* Main studio stage */
@@ -372,7 +390,7 @@
       border-radius: 999px;
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
       background: rgba(51, 163, 114, 0.14);
       border: 1px solid rgba(51, 163, 114, 0.42);
@@ -387,10 +405,11 @@
     }
     .status-line {
       font-family: var(--serif);
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 600;
       color: var(--ivory);
       min-height: 27px;
+      padding: 0 4px;
     }
     .canvas-wrap {
       width: 100%;
@@ -478,6 +497,13 @@
       color: #fff8f2;
       box-shadow: 0 10px 30px rgba(184, 41, 46, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
+    .state-wait {
+      background: linear-gradient(180deg, #1b1713 0%, #120f0c 100%);
+      border-color: rgba(212, 185, 138, 0.24);
+      color: var(--gold);
+      cursor: default;
+    }
+    .state-wait:active { transform: none; }
 
     /* Separate protected Play Again + Share Flex bar */
     .new-book-wrap {
@@ -490,7 +516,7 @@
     .round-ended-note {
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--gold-dim);
       text-align: center;
@@ -511,12 +537,13 @@
       border: 1px solid rgba(212, 185, 138, 0.35);
       background: rgba(212, 185, 138, 0.08);
       color: var(--gold-dim);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
       overflow: hidden;
       cursor: not-allowed;
+      padding: 0 12px;
     }
     .new-book-btn.ready {
       background: linear-gradient(180deg, #dfc596 0%, #b9975e 100%);
@@ -558,7 +585,7 @@
     }
     .share-btn:active { transform: scale(0.96); }
 
-    /* Translucent Guide & Player Names Overlay Cards */
+    /* Translucent Guide, Player Names & The Table Overlay Cards */
     .guide-overlay {
       position: fixed;
       inset: 0;
@@ -567,7 +594,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(11, 10, 9, 0.68);
+      background: rgba(11, 10, 9, 0.72);
       -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
     }
@@ -576,15 +603,17 @@
     }
     .guide-card {
       width: 100%;
-      max-width: 360px;
+      max-width: 368px;
+      max-height: 86dvh;
+      overflow-y: auto;
       padding: 20px 18px 18px;
       border-radius: 20px;
-      background: rgba(24, 20, 17, 0.92);
+      background: rgba(24, 20, 17, 0.94);
       border: 1px solid rgba(212, 185, 138, 0.36);
       box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
     .guide-kicker {
       font-size: 10px;
@@ -596,11 +625,11 @@
     }
     .guide-title {
       font-family: var(--serif);
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--ivory);
       text-align: center;
-      margin: -8px 0 0;
+      margin: -6px 0 0;
     }
     .guide-list {
       margin: 0;
@@ -608,7 +637,7 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
     .guide-item {
       padding: 9px 11px;
@@ -640,6 +669,7 @@
       text-transform: uppercase;
       cursor: pointer;
       box-shadow: 0 8px 22px rgba(212, 185, 138, 0.24);
+      flex-shrink: 0;
     }
     .guide-cta:active { transform: scale(0.97); }
     .name-inputs {
@@ -669,6 +699,84 @@
     }
     .name-field input:focus {
       border-color: var(--gold-bright);
+    }
+
+    /* The Table (5 Rivals) list */
+    .table-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rival-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(212, 185, 138, 0.16);
+      background: rgba(255, 255, 255, 0.025);
+      text-align: left;
+      cursor: pointer;
+      color: var(--ivory);
+    }
+    .rival-row.selected {
+      border-color: rgba(235, 209, 151, 0.8);
+      background: rgba(212, 185, 138, 0.13);
+    }
+    .rival-row.locked {
+      opacity: 0.44;
+      cursor: not-allowed;
+    }
+    .rival-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rival-tier {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 185, 138, 0.35);
+      background: rgba(212, 185, 138, 0.09);
+      font-family: var(--serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rival-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .rival-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ivory);
+    }
+    .rival-desc {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .rival-status {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      flex-shrink: 0;
+    }
+    .rival-row.beaten .rival-status {
+      color: #63d4a0;
     }
   </style>
 </head>
@@ -703,7 +811,7 @@
         </div>
       </div>
       <div class="set-group">
-        <div class="set-label">Winning Window (Last Pages)</div>
+        <div class="set-label">Starting Window (Last Pages)</div>
         <div class="set-row" id="catchRow">
           <button class="set-chip" data-catch="1" type="button">1p</button>
           <button class="set-chip" data-catch="2" type="button">2p</button>
@@ -718,6 +826,7 @@
           <button class="set-chip" data-speed="steady" type="button">Steady</button>
         </div>
       </div>
+      <button class="set-guide-btn" id="openTableBtn" type="button">♠ &nbsp;The Table (5 Rivals)</button>
       <button class="set-guide-btn" id="openNamesBtn" type="button">✎ &nbsp;Player Names</button>
       <button class="set-guide-btn" id="openGuideBtn" type="button">? &nbsp;How to Play</button>
     </div>
@@ -727,21 +836,21 @@
         <div class="p-left">
           <div class="p-title-row">
             <span class="p-dot"></span>
-            <span class="p-name" id="p1Name">Score</span>
+            <span class="p-name" id="p1Name">You</span>
           </div>
-          <span class="p-role" id="p1Role">Best 0</span>
+          <span class="p-role" id="p1Role">Win 6p · Best 0</span>
         </div>
         <div class="p-score" id="p1Score">0</div>
       </div>
-      <div class="p-card p2 solo-stat" id="p2Card">
+      <div class="p-card p2 solo-rival" id="p2Card">
         <div class="p-left">
           <div class="p-title-row">
             <span class="p-dot"></span>
-            <span class="p-name" id="p2Name">Streak</span>
+            <span class="p-name" id="p2Name">The Novice</span>
           </div>
-          <span class="p-role" id="p2Role">Best 0</span>
+          <span class="p-role" id="p2Role">Table 0/5 · Tap</span>
         </div>
-        <div class="p-score" id="p2Score">0</div>
+        <div class="p-score" id="p2Score">I</div>
       </div>
     </div>
 
@@ -751,7 +860,7 @@
           <span class="chip-dot"></span>
           <span id="alertChipText">Fresh Book · Safe</span>
         </div>
-        <div class="status-line" id="statusLine">Auto-flip ready. Catch the last 6p.</div>
+        <div class="status-line" id="statusLine">Open the riffle against The Novice.</div>
       </div>
 
       <div class="canvas-wrap">
@@ -766,8 +875,8 @@
     <div class="controls-dock">
       <button class="action-btn state-flip" id="actionBtn" type="button">
         <span class="btn-player-tag" id="btnPlayerTag"></span>
-        <span class="btn-label" id="btnLabel">START AUTO-FLIP</span>
-        <span class="btn-sub" id="btnSub">Tap or press Space · Fewer stops = S+ grade</span>
+        <span class="btn-label" id="btnLabel">FLIP</span>
+        <span class="btn-sub" id="btnSub">Tap or Space · Challenge The Novice</span>
       </button>
 
       <div class="new-book-wrap" id="newBookWrap">
@@ -789,23 +898,23 @@
         <h2 class="guide-title">How to Play Riffle Pro</h2>
         <ul class="guide-list">
           <li class="guide-item">
-            <strong>Catch the Final Pages</strong>
-            Stop inside the target window (default 6 pages, adjustable via <b>6p ▾</b>). Watch for momentum—1 to 2 extra pages slide under your thumb after you tap or press <b>Space</b>.
+            <strong>Shrinking Window (Solo)</strong>
+            Catch the final pages before momentum slides past zero. Every early stop shrinks your winning window (<b>6p → 4p → 2p → 1p</b>) and accelerates the pace—play bold for <b>S+</b> seals.
           </li>
           <li class="guide-item">
-            <strong>Solo Mode (Ranks &amp; Streaks)</strong>
-            Auto-flips at dynamic speeds. Catch the edge in fewer stops to earn <b>S+</b> precision seals, beat your personal best, and unlock special chapters like <b>Golden Volume</b> and <b>Phantom Pace</b>.
+            <strong>Beat The Table (5 Rivals)</strong>
+            Alternate turns against 5 calculating opponents from <b>The Novice</b> to <b>The Archivist</b>. Defeat each rival to unlock the next tier—tap the Rival card anytime to switch seats.
           </li>
           <li class="guide-item">
-            <strong>2-Player Mode</strong>
-            Switch to <b>2P</b> to alternate turns—one flips, the other taps or shouts <b>STOP</b> (enable Mic). Overshoot zero and your opponent takes the point.
+            <strong>2-Player Duel</strong>
+            Toggle <b>2P</b> to face a friend on one device—alternate flipping and calling <b>STOP</b> (tap, <b>Space</b>, or enable Mic). Overshoot zero and your opponent takes the point.
           </li>
         </ul>
         <button class="guide-cta" id="closeGuideBtn" type="button">Got It</button>
       </div>
     </div>
 
-    <!-- Player Names Modal (P2-only on first 2P switch, or Both when editing) -->
+    <!-- Player Names Modal -->
     <div class="guide-overlay" id="namesOverlay" role="dialog" aria-modal="true" aria-label="Player Names">
       <div class="guide-card" id="namesCard">
         <div class="guide-kicker" id="namesKicker">2-Player Setup</div>
@@ -823,23 +932,33 @@
         <button class="guide-cta" id="saveNamesBtn" type="button">Save Names</button>
       </div>
     </div>
+
+    <!-- The Table (5 Rivals Selector Modal) -->
+    <div class="guide-overlay" id="rivalsOverlay" role="dialog" aria-modal="true" aria-label="The Table Rivals">
+      <div class="guide-card" id="rivalsCard">
+        <div class="guide-kicker">Solo Ladder · 1v1</div>
+        <h2 class="guide-title">The Table</h2>
+        <div class="table-list" id="tableList"></div>
+        <button class="guide-cta" id="closeRivalsBtn" type="button">Back to Book</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    // Strict iOS Safari double-tap & pinch zoom lockout (keeps inputs, links, share, and name modal native)
+    // Strict iOS Safari double-tap & pinch zoom lockout (keeps inputs, links, share, and modals native)
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('touchstart', (e) => {
-      if (e.target.closest('input, a, #namesOverlay, #shareBtn')) return;
+      if (e.target.closest('input, a, #namesOverlay, #rivalsOverlay, #shareBtn')) return;
       unlockAudio();
       if (e.touches.length > 1) e.preventDefault();
     }, { passive: false });
 
     let lastTouchEndAt = 0;
     document.addEventListener('touchend', (e) => {
-      if (e.target.closest('input, a, #namesOverlay, #shareBtn')) return;
+      if (e.target.closest('input, a, #namesOverlay, #rivalsOverlay, #shareBtn')) return;
       const now = Date.now();
       if (now - lastTouchEndAt <= 400) e.preventDefault();
       lastTouchEndAt = now;
@@ -856,6 +975,7 @@
     const thickRow = document.getElementById('thickRow');
     const catchRow = document.getElementById('catchRow');
     const speedRow = document.getElementById('speedRow');
+    const openTableBtn = document.getElementById('openTableBtn');
     const p1Card = document.getElementById('p1Card');
     const p2Card = document.getElementById('p2Card');
     const p1Name = document.getElementById('p1Name');
@@ -881,11 +1001,12 @@
     const micBtnText = document.getElementById('micBtnText');
     const acousticBar = document.getElementById('acousticBar');
     const acousticFill = document.getElementById('acousticFill');
+
     const guideOverlay = document.getElementById('guideOverlay');
     const guideCard = document.getElementById('guideCard');
     const openGuideBtn = document.getElementById('openGuideBtn');
     const closeGuideBtn = document.getElementById('closeGuideBtn');
-    const GUIDE_STORAGE_KEY = 'riffle_guide_seen_v1';
+    const GUIDE_STORAGE_KEY = 'riffle_pro_guide_v2';
 
     const namesOverlay = document.getElementById('namesOverlay');
     const namesCard = document.getElementById('namesCard');
@@ -898,15 +1019,98 @@
     const p1Input = document.getElementById('p1Input');
     const p2Input = document.getElementById('p2Input');
 
+    const rivalsOverlay = document.getElementById('rivalsOverlay');
+    const rivalsCard = document.getElementById('rivalsCard');
+    const tableList = document.getElementById('tableList');
+    const closeRivalsBtn = document.getElementById('closeRivalsBtn');
+
+    // 5 Calculating Tabletop Rivals for Solo Pro
+    const TABLE_RIVALS = [
+      {
+        id: 'novice',
+        tier: 'I',
+        name: 'The Novice',
+        desc: 'Cautious mid-book stops · Prone to overshooting.',
+        speedMult: 0.96,
+        slideMult: 0.92,
+        catchChance: 0.24,
+        overshootChance: 0.42,
+        style: 'cautious'
+      },
+      {
+        id: 'gambler',
+        tier: 'II',
+        name: 'The Gambler',
+        desc: 'Greedy deep cuts · Hunts bold single-stop snipes.',
+        speedMult: 1.04,
+        slideMult: 1.00,
+        catchChance: 0.40,
+        overshootChance: 0.30,
+        style: 'greedy'
+      },
+      {
+        id: 'tactician',
+        tier: 'III',
+        name: 'The Tactician',
+        desc: 'Brakes at 10–14p left to bait risky flips.',
+        speedMult: 1.08,
+        slideMult: 1.05,
+        catchChance: 0.52,
+        overshootChance: 0.22,
+        style: 'bait'
+      },
+      {
+        id: 'metronome',
+        tier: 'IV',
+        name: 'The Metronome',
+        desc: 'Sharp dynamic surges & slow fake-outs past 75%.',
+        speedMult: 1.14,
+        slideMult: 1.10,
+        catchChance: 0.60,
+        overshootChance: 0.16,
+        style: 'tempo'
+      },
+      {
+        id: 'archivist',
+        tier: 'V',
+        name: 'The Archivist',
+        desc: 'FINAL SEAT · Heavy stock momentum & ruthless timing.',
+        speedMult: 1.22,
+        slideMult: 1.24,
+        catchChance: 0.70,
+        overshootChance: 0.12,
+        style: 'boss'
+      }
+    ];
+
     // Shared custom player names (synced with index.html)
     let playerNames = {
       1: (localStorage.getItem('riffle_p1_name') || '').trim() || 'Player 1',
       2: (localStorage.getItem('riffle_p2_name') || '').trim() || 'Player 2'
     };
     let p2AskedThisSession = false;
-    let namesModalScope = 'both'; // 'p2-only' | 'both'
+    let namesModalScope = 'both';
+
+    // Persistent personal bests & Table progression
+    let soloBestPoints = 0;
+    let soloBestStreak = 0;
+    let beatenRivals = [];
+    try {
+      soloBestPoints = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_pts') || '0', 10) || 0);
+      soloBestStreak = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_streak') || '0', 10) || 0);
+      const savedRivals = JSON.parse(localStorage.getItem('riffle_pro_rivals_beaten') || '[]');
+      if (Array.isArray(savedRivals)) beatenRivals = savedRivals;
+    } catch (_) {}
+
+    let currentRivalIdx = Math.min(TABLE_RIVALS.length - 1, beatenRivals.length);
+    function currentRival() { return TABLE_RIVALS[currentRivalIdx]; }
+    function highestUnlockedRivalIdx() { return Math.min(TABLE_RIVALS.length - 1, beatenRivals.length); }
 
     function pName(num) {
+      if (gameMode === 'solo') {
+        if (num === 2) return currentRival().name;
+        return playerNames[1] === 'Player 1' ? 'You' : playerNames[1];
+      }
       return playerNames[num] || `Player ${num}`;
     }
 
@@ -927,26 +1131,31 @@
       heavy:  { name: 'Heavy Stock',   short: 'HEAVY SLIDE' }
     };
 
-    // Configurable settings (Solo by default!)
+    // Configurable settings (Solo VS The Table by default!)
     let gameMode = 'solo';            // 'solo' | '2p'
     let thicknessSetting = 'med';     // 'thin' | 'med' | 'thick' | 'mix'
     let activeThicknessKey = 'med';   // resolved preset for current book
-    let catchWindowPages = 6;         // Default: last 6 pages (configurable: 1, 2, 4, 6)
+    let catchWindowPages = 6;         // Starting window: 1, 2, 4, 6
     let dynamicSpeedEnabled = true;
+
+    // Shrinking Window step ladder for Solo
+    const WINDOW_STEPS = [6, 4, 2, 1];
+    let soloEarlyStops = 0;           // Increments each time YOU stop early in Solo
+
+    function getActiveCatchWindow() {
+      if (gameMode !== 'solo' || stopper === 2) return catchWindowPages;
+      const startIdx = WINDOW_STEPS.indexOf(catchWindowPages);
+      if (startIdx < 0) return catchWindowPages;
+      const steppedIdx = Math.min(WINDOW_STEPS.length - 1, startIdx + soloEarlyStops);
+      return WINDOW_STEPS[steppedIdx];
+    }
 
     // Physics constants
     const FINAL_PHASE_START = 0.75;
     const TAP_BOUNCE_MS = 55;
+    const MIN_FLIP_MS = 280;
     const VOICE_MUTE_AFTER_FLIP_MS = 260;
     const PLAY_AGAIN_LOCK_MS = 1150;
-
-    // Persistent personal bests for Solo hook
-    let soloBestPoints = 0;
-    let soloBestStreak = 0;
-    try {
-      soloBestPoints = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_pts') || '0', 10) || 0);
-      soloBestStreak = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_streak') || '0', 10) || 0);
-    } catch (_) {}
 
     // Scores, progression & adaptive mercy-lag tracking
     let scores = { 1: 0, 2: 0 };
@@ -962,24 +1171,27 @@
     let soloMercyThreshold = 2 + Math.floor(Math.random() * 2);
     let soloMercyWinsLeft = 0;
     let soloStopsUsed = 0;
-    let soloCurrentPauseDur = 0.95;
 
-    // Active book challenge state
+    // Active book challenge & Rival AI state
     let activeMod = 'normal';
     let mercyClingLeft = 0;
+    let botTurnDelay = 0;
+    let botTargetPages = 45;
+    let botIntendsOvershoot = false;
+    let lastRivalNote = '';
+    let newlyUnlockedRival = null;
 
     // Round state
     let totalPages = 135;
     let pagesLeft = 135;
-    let flipper = 1;
-    let stopper = 1;
+    let flipper = 1;                  // 1 = P1/You, 2 = P2/Rival
+    let stopper = 2;
     let isFlipping = false;
     let isCoasting = false;
     let coastPagesLeft = 0;
     let coastVelocity = 0;
     let coastSource = 'tap';
     let currentPagesPerSec = 32;
-    let soloPauseLeft = 0;
     let gameOver = false;
     let endOutcome = 'none';          // 'win' | 'overshoot'
     let winner = 0;
@@ -1063,31 +1275,23 @@
     }
 
     function playerColorHex(p) {
-      if (gameMode === 'solo') return '#ebd197';
+      if (gameMode === 'solo') return p === 1 ? '#6ca8f2' : '#ebd197';
       return p === 1 ? '#6ca8f2' : '#bc92e6';
     }
 
     function isMercyActive() {
-      if (gameMode === 'solo') return soloMercyWinsLeft > 0;
+      if (gameMode === 'solo') return stopper === 1 && soloMercyWinsLeft > 0;
       return twoPMercyWinsLeft[stopper] > 0;
     }
 
     function getHeatLevel() {
-      if (gameMode === 'solo') return soloStreak;
+      if (gameMode === 'solo') return soloStreak + currentRivalIdx;
       return Math.max(twoPWinStreak[1], twoPWinStreak[2]) + Math.floor(twoPRoundsPlayed / 3);
     }
 
-    function getSoloRankTitle(streak) {
-      if (streak >= 7) return 'Legend';
-      if (streak >= 5) return 'Master';
-      if (streak >= 3) return 'Riffle Ace';
-      if (streak >= 2) return 'Sharp';
-      return '';
-    }
-
-    function computeWinGrade(marginPages, stopsUsed) {
-      if (marginPages <= 1 || (gameMode === 'solo' && stopsUsed === 1 && marginPages <= 2)) return 'S+';
-      if (marginPages <= 2 || (gameMode === 'solo' && stopsUsed === 1)) return 'S';
+    function computeWinGrade(marginPages, stopsUsed, activeWin) {
+      if (marginPages <= 1 || (gameMode === 'solo' && stopsUsed <= 1 && marginPages <= 2)) return 'S+';
+      if (marginPages <= 2 || activeWin <= 2 || (gameMode === 'solo' && stopsUsed === 1)) return 'S';
       if (marginPages <= 4) return 'A';
       return 'B';
     }
@@ -1186,7 +1390,6 @@
       return Promise.resolve();
     }
 
-    // Track tab switches, app switches, and Safari bfcache restores so sound always returns
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         needsAudioReunlock = true;
@@ -1278,6 +1481,23 @@
       oscGain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.11);
+    }
+
+    function playShrinkClick() {
+      if (!audioCtx) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(410, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.075);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
     }
 
     function playResumeTick() {
@@ -1387,8 +1607,9 @@
       }
 
       const heat = getHeatLevel();
-      const heatBoost = Math.min(0.32, heat * 0.055);
-      const isPhantom = activeMod === 'ghost';
+      const heatBoost = Math.min(0.32, heat * 0.05);
+      const isMetronome = gameMode === 'solo' && currentRival().style === 'tempo';
+      const isPhantom = activeMod === 'ghost' || isMetronome;
       const r = Math.random();
 
       if (inFinalPhase) {
@@ -1398,9 +1619,9 @@
             dynPaceTag = 'surge';
             dynNextShiftIn = 0.24 + Math.random() * 0.26;
           } else {
-            dynTargetMult = 0.58 + Math.random() * 0.16;
+            dynTargetMult = 0.56 + Math.random() * 0.16;
             dynPaceTag = 'tease';
-            dynNextShiftIn = 0.30 + Math.random() * 0.28;
+            dynNextShiftIn = 0.28 + Math.random() * 0.26;
           }
           return;
         }
@@ -1414,7 +1635,7 @@
           dynTargetMult = 0.96 + Math.random() * 0.18 + heatBoost * 0.5;
           dynPaceTag = 'steady';
         }
-        dynNextShiftIn = Math.max(0.22, (0.28 + Math.random() * 0.35) - heat * 0.02);
+        dynNextShiftIn = Math.max(0.22, (0.28 + Math.random() * 0.35) - heat * 0.018);
       } else {
         if (r < 0.40) {
           dynTargetMult = 1.32 + Math.random() * 0.45 + heatBoost;
@@ -1426,7 +1647,59 @@
           dynTargetMult = 0.94 + Math.random() * 0.22 + heatBoost * 0.5;
           dynPaceTag = 'steady';
         }
-        dynNextShiftIn = Math.max(0.28, (0.42 + Math.random() * 0.58) - heat * 0.03);
+        dynNextShiftIn = Math.max(0.28, (0.42 + Math.random() * 0.58) - heat * 0.025);
+      }
+    }
+
+    // Calculating Rival AI Turn Planner
+    function planRivalStop() {
+      const rival = currentRival();
+      const win = catchWindowPages;
+      const coastBuffer = 1.8;
+      botIntendsOvershoot = false;
+
+      // Early / Mid book: slice intelligently based on Rival's personality
+      if (pagesLeft > totalPages * 0.26 && pagesLeft > win + 14) {
+        let minRemain, maxRemain;
+        if (rival.style === 'bait' || rival.style === 'boss') {
+          // Leaves you trapped near 10–22 pages to dare you!
+          minRemain = Math.max(win + 5, 11);
+          maxRemain = Math.min(pagesLeft - 14, Math.max(minRemain + 8, Math.round(pagesLeft * 0.55)));
+        } else if (rival.style === 'greedy') {
+          // Takes huge dramatic chunks
+          minRemain = Math.max(win + 3, 9);
+          maxRemain = Math.min(pagesLeft - 18, Math.max(minRemain + 10, Math.round(pagesLeft * 0.44)));
+        } else {
+          // Cautious / tempo mid-book slice
+          minRemain = Math.max(win + 10, Math.round(pagesLeft * 0.42));
+          maxRemain = Math.min(pagesLeft - 12, Math.max(minRemain + 8, Math.round(pagesLeft * 0.74)));
+        }
+        const rawTarget = minRemain + Math.random() * Math.max(2, maxRemain - minRemain);
+        botTargetPages = Math.max(win + 4, rawTarget + coastBuffer);
+        return;
+      }
+
+      // Endgame decision (within final ~26% of the book)
+      const mercyBoost = soloMercyWinsLeft > 0 ? 0.18 : 0;
+      const overshootProb = Math.min(0.68, rival.overshootChance + mercyBoost);
+      const catchProb = Math.max(0.15, rival.catchChance - mercyBoost * 0.7);
+      const roll = Math.random();
+
+      if (roll < overshootProb) {
+        // Rival misjudges momentum and lets the last page slip!
+        botIntendsOvershoot = true;
+        botTargetPages = -10;
+      } else if (roll < overshootProb + catchProb) {
+        // Rival aims to land cleanly inside the winning window (accounting for coast)
+        const desiredLanding = Math.max(1, Math.floor(Math.random() * win) + 1);
+        botTargetPages = desiredLanding + coastBuffer;
+      } else {
+        // Rival plays a dangerous bait stop right outside the window!
+        const baitLanding = win + 2 + Math.floor(Math.random() * 5);
+        botTargetPages = Math.min(pagesLeft - 4, baitLanding + coastBuffer);
+        if (botTargetPages <= win + 1) {
+          botTargetPages = Math.max(2, win) + coastBuffer;
+        }
       }
     }
 
@@ -1449,12 +1722,51 @@
       });
     }
 
+    function renderTableModal() {
+      tableList.innerHTML = '';
+      const maxUnlocked = highestUnlockedRivalIdx();
+      TABLE_RIVALS.forEach((r, idx) => {
+        const unlocked = idx <= maxUnlocked;
+        const beaten = beatenRivals.includes(r.id);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'rival-row'
+          + (idx === currentRivalIdx ? ' selected' : '')
+          + (!unlocked ? ' locked' : '')
+          + (beaten ? ' beaten' : '');
+
+        row.innerHTML = `
+          <div class="rival-left">
+            <div class="rival-tier">${unlocked ? r.tier : '—'}</div>
+            <div class="rival-info">
+              <div class="rival-name">${r.name}</div>
+              <div class="rival-desc">${unlocked ? r.desc : 'Defeat the previous seat to unlock.'}</div>
+            </div>
+          </div>
+          <div class="rival-status">${beaten ? 'Cleared ✓' : idx === currentRivalIdx ? 'Active' : unlocked ? 'Play' : 'Locked'}</div>
+        `;
+
+        if (unlocked) {
+          row.addEventListener('click', () => {
+            unlockAudio();
+            playDealSound();
+            currentRivalIdx = idx;
+            gameMode = 'solo';
+            rivalsOverlay.classList.remove('open');
+            startNewBook(false);
+          });
+        }
+        tableList.appendChild(row);
+      });
+    }
+
     function updateAlertChip(force = false) {
       const ratio = Math.max(0, pagesLeft / totalPages);
       const progress = 1 - ratio;
       const gonePct = Math.round(progress * 100);
       const inFinalPhase = progress >= FINAL_PHASE_START;
       const modInfo = CHAPTER_MODS[activeMod];
+      const activeWin = getActiveCatchWindow();
       let tier = 'safe';
       let label = '';
 
@@ -1462,49 +1774,61 @@
         tier = `${endOutcome}-${winner}-${activeMod}-${isNewRecord ? 'nr' : 'n'}`;
         if (endOutcome === 'win') {
           if (gameMode === 'solo') {
-            label = isNewRecord
-              ? `★ New Best · Grade ${winGrade} · Streak ${soloStreak}`
-              : `Grade ${winGrade} · Streak ${soloStreak}`;
+            label = winner === 1
+              ? (isNewRecord ? `★ New Best · Grade ${winGrade} · Streak ${soloStreak}` : `Grade ${winGrade} · Defeated ${currentRival().name}`)
+              : `${currentRival().name} Sniped It · Streak Reset`;
           } else {
             label = `Grade ${winGrade} · ${pName(winner)} Wins`;
           }
         } else {
-          label = gameMode === 'solo'
-            ? 'Overshot · Streak Reset'
-            : `Overshot · ${pName(slippedPlayer)} Missed`;
+          if (gameMode === 'solo') {
+            label = winner === 1
+              ? `${currentRival().name} Overshot · You Win`
+              : 'Overshot · Streak Reset';
+          } else {
+            label = `Overshot · ${pName(slippedPlayer)} Missed`;
+          }
         }
-      } else if (soloPauseLeft > 0) {
-        tier = 'solo-pause-' + Math.floor(gonePct / 2);
-        label = `${gonePct}% Gone · Get Ready`;
+      } else if (gameMode === 'solo' && botTurnDelay > 0) {
+        tier = `bot-wait-${gonePct}-${activeWin}`;
+        label = `${gonePct}% Gone · ${currentRival().name} Taking Spine`;
       } else if (inFinalPhase) {
-        tier = `final-${gonePct}-${activeMod}`;
+        tier = `final-${gonePct}-${activeMod}-${activeWin}`;
+        const winTag = (gameMode === 'solo' && activeWin < catchWindowPages) ? ` · ${activeWin}p Window` : '';
         const modSuffix = modInfo.short ? ` · ${modInfo.short}` : '';
         label = ratio < 0.08
-          ? `${gonePct}% Gone · Razor Edge`
-          : `${gonePct}% Gone · Final Alert${modSuffix}`;
+          ? `${gonePct}% Gone · Razor Edge${winTag}`
+          : `${gonePct}% Gone · Final Alert${winTag || modSuffix}`;
       } else if (ratio <= 0.50) {
-        tier = 'watch-' + Math.floor(gonePct / 3) + '-' + activeMod;
-        label = modInfo.short
-          ? `${gonePct}% Gone · ${modInfo.short}`
-          : `${gonePct}% Gone · Getting Thin`;
+        tier = `watch-${Math.floor(gonePct / 3)}-${activeMod}-${activeWin}`;
+        const suffix = (gameMode === 'solo' && activeWin < catchWindowPages)
+          ? ` · Window ${activeWin}p`
+          : modInfo.short
+          ? ` · ${modInfo.short}`
+          : ' · Getting Thin';
+        label = `${gonePct}% Gone${suffix}`;
       } else if (pagesLeft === totalPages) {
-        tier = `fresh-${activeThicknessKey}-${catchWindowPages}-${dynamicSpeedEnabled ? 'd' : 's'}-${activeMod}`;
+        tier = `fresh-${activeThicknessKey}-${catchWindowPages}-${dynamicSpeedEnabled ? 'd' : 's'}-${activeMod}-${currentRivalIdx}`;
         const tName = THICK_PRESETS[activeThicknessKey].label;
         label = modInfo.name
-          ? `${modInfo.name} · Last ${catchWindowPages}p`
+          ? `${modInfo.name} · ${catchWindowPages}p Start`
           : `${tName} Book · Last ${catchWindowPages}p · ${dynamicSpeedEnabled ? 'Dynamic' : 'Steady'}`;
       } else {
-        tier = 'safe-' + Math.floor(gonePct / 4) + '-' + activeMod;
-        label = modInfo.short
-          ? `${gonePct}% Gone · ${modInfo.short}`
-          : `${gonePct}% Gone · Thick Stack`;
+        tier = `safe-${Math.floor(gonePct / 4)}-${activeMod}-${activeWin}`;
+        const suffix = (gameMode === 'solo' && activeWin < catchWindowPages)
+          ? ` · Window ${activeWin}p`
+          : modInfo.short
+          ? ` · ${modInfo.short}`
+          : ' · Thick Stack';
+        label = `${gonePct}% Gone${suffix}`;
       }
 
       if (!force && tier === lastAlertKey) return;
       lastAlertKey = tier;
 
       if (gameOver) {
-        const c = endOutcome === 'win' ? [235, 209, 151] : ALERT_RGB;
+        const good = gameMode === '2p' ? (endOutcome === 'win') : (winner === 1);
+        const c = good ? [235, 209, 151] : ALERT_RGB;
         alertChip.style.background = rgbStr(c, 0.18);
         alertChip.style.borderColor = rgbStr(c, 0.65);
         alertChip.style.color = rgbStr(c, 1);
@@ -1525,43 +1849,48 @@
     function syncUI() {
       const heat = getHeatLevel();
       stageBox.classList.toggle('stage-heat', !gameOver && heat >= 3);
-      stageBox.classList.toggle('flash-win', gameOver && endOutcome === 'win');
-      stageBox.classList.toggle('flash-overshoot', gameOver && endOutcome !== 'win');
+      stageBox.classList.toggle('flash-win', gameOver && (gameMode === '2p' ? endOutcome === 'win' : winner === 1));
+      stageBox.classList.toggle('flash-overshoot', gameOver && (gameMode === '2p' ? endOutcome !== 'win' : winner === 2));
 
       const inFinalPhase = (1 - pagesLeft / totalPages) >= FINAL_PHASE_START;
 
       if (gameMode === 'solo') {
-        p1Name.textContent = 'Score';
-        p2Name.textContent = `Streak ${soloStreak > 0 ? 'x' + soloStreak : ''}`.trim();
+        const rival = currentRival();
+        const activeWin = getActiveCatchWindow();
+        const shrunk = activeWin < catchWindowPages;
+
+        p1Name.textContent = soloStreak > 0 ? `Score · x${soloStreak}` : 'Score';
+        p2Name.textContent = rival.name;
         p1ScoreEl.textContent = soloPoints;
-        p2ScoreEl.textContent = soloStreak;
+        p2ScoreEl.textContent = rival.tier;
 
         p1Card.className = 'p-card p1';
-        p2Card.className = 'p-card p2 solo-stat';
-
-        const rank = getSoloRankTitle(soloStreak);
-        const bestStreakLabel = rank ? `${rank} · Best ${soloBestStreak}` : `Best ${soloBestStreak}`;
+        p2Card.className = 'p-card p2 solo-rival';
 
         if (gameOver) {
-          if (endOutcome === 'win') {
-            p1Card.classList.add('won');
+          p1Card.classList.toggle('won', winner === 1);
+          p1Card.classList.toggle('lost-slip', winner === 2);
+          p2Card.classList.toggle('won', winner === 2);
+          p2Card.classList.toggle('lost-slip', winner === 1 && endOutcome === 'overshoot');
+
+          if (winner === 1) {
             p1Role.textContent = isNewRecord ? `★ NEW BEST ${soloBestPoints}` : `Best ${soloBestPoints}`;
-            p2Role.textContent = bestStreakLabel;
-            statusLine.textContent = activeMod === 'golden'
-              ? 'Golden Volume conquered!'
-              : winGrade === 'S+'
-              ? 'Dead-center S+ catch!'
-              : 'You caught the winning page!';
-            roundEndedNote.textContent = `Victory · ${winBonusLine}`;
-            shareBtn.style.display = 'inline-block';
+            p2Role.textContent = `Table ${beatenRivals.length}/5 · Tap`;
+            statusLine.textContent = endOutcome === 'win'
+              ? (winGrade === 'S+' ? `Surgical S+ catch against ${rival.name}!` : `You defeated ${rival.name}!`)
+              : `${rival.name} overshot — you take the book!`;
+            roundEndedNote.textContent = newlyUnlockedRival
+              ? `Tier ${rival.tier} Cleared · ${newlyUnlockedRival.name} Unlocked`
+              : `Victory · ${winBonusLine}`;
           } else {
-            p1Card.classList.add('lost-slip');
             p1Role.textContent = `Best ${soloBestPoints}`;
-            p2Role.textContent = `Best ${soloBestStreak}`;
-            statusLine.textContent = 'Overshot! Momentum carried it past.';
-            roundEndedNote.textContent = 'Out of Pages · Streak Reset';
-            shareBtn.style.display = soloBestPoints > 0 ? 'inline-block' : 'none';
+            p2Role.textContent = `Table ${beatenRivals.length}/5 · Tap`;
+            statusLine.textContent = endOutcome === 'win'
+              ? `${rival.name} caught the edge before you.`
+              : `Overshot! Momentum carried it past zero.`;
+            roundEndedNote.textContent = `${rival.name} Takes the Book · Streak Reset`;
           }
+          shareBtn.style.display = (winner === 1 || soloBestPoints > 0) ? 'inline-block' : 'none';
           shareBtn.textContent = 'Share';
           actionBtn.style.display = 'none';
           actionBtn.classList.remove('hidden-pause');
@@ -1569,37 +1898,55 @@
         } else {
           newBookWrap.style.display = 'none';
           actionBtn.style.display = 'flex';
-          p1Card.classList.add('acting');
-          p1Role.textContent = soloStopsUsed === 0
-            ? `Best ${soloBestPoints}`
-            : `Stops ${soloStopsUsed} · Best ${soloBestPoints}`;
-          p2Role.textContent = bestStreakLabel;
 
-          if (isFlipping || isCoasting) {
+          const yourAction = ((isFlipping || isCoasting) && stopper === 1) ||
+                             (!isFlipping && !isCoasting && flipper === 1 && botTurnDelay <= 0);
+          p1Card.classList.toggle('acting', yourAction);
+          p2Card.classList.toggle('acting', !yourAction);
+          if (shrunk && activeWin <= 2) p1Card.classList.add('window-tight');
+
+          p1Role.textContent = shrunk
+            ? (activeWin === 1 ? `1p RAZOR · Best ${soloBestPoints}` : `Win ${activeWin}p ↓ · Best ${soloBestPoints}`)
+            : `Win ${activeWin}p · Best ${soloBestPoints}`;
+          p2Role.textContent = `Table ${beatenRivals.length}/5 · Tap Rival`;
+
+          if ((isFlipping || isCoasting) && stopper === 1) {
             actionBtn.className = 'action-btn state-stop';
-            btnPlayerTag.style.background = '#ebd197';
-            btnLabel.textContent = 'STOP';
+            btnPlayerTag.style.background = activeWin <= 2 ? '#ff5c61' : '#ebd197';
+            btnLabel.textContent = activeWin === 1 ? 'RAZOR STOP' : 'STOP';
             btnSub.textContent = micEnabled
-              ? 'Tap, Space, or shout "STOP"'
-              : `Catch the last ${catchWindowPages === 1 ? 'page' : catchWindowPages + ' pages'}`;
+              ? `Tap, Space, or shout "STOP" · Target ${activeWin}p`
+              : `Target last ${activeWin === 1 ? '1 page' : activeWin + ' pages'} (early stop shrinks window)`;
             statusLine.textContent = inFinalPhase
-              ? 'Razor edge — stop in time!'
-              : activeMod !== 'normal'
-              ? `${CHAPTER_MODS[activeMod].name} — auto-flipping`
-              : `Auto-flipping · Catch last ${catchWindowPages}p`;
-          } else if (soloPauseLeft > 0) {
+              ? `Razor edge — catch the last ${activeWin}p!`
+              : `${rival.name} is flipping — call your stop.`;
+          } else if ((isFlipping || isCoasting) && stopper === 2) {
+            actionBtn.className = 'action-btn state-wait';
+            btnPlayerTag.style.background = '#d4b98a';
+            btnLabel.textContent = `${rival.name.toUpperCase()}…`;
+            btnSub.textContent = 'Reading the stack';
+            statusLine.textContent = inFinalPhase
+              ? `${rival.name} is staring down the final edge…`
+              : `${rival.name} is timing the stop…`;
+          } else if (botTurnDelay > 0) {
             actionBtn.className = 'action-btn state-stop hidden-pause';
-            statusLine.textContent = inFinalPhase
-              ? 'Almost there — resuming…'
-              : 'Stopped clean — resuming…';
+            statusLine.textContent = lastRivalNote || `${rival.name} takes the spine…`;
           } else {
             actionBtn.className = 'action-btn state-flip';
             btnPlayerTag.style.background = '#6ca8f2';
-            btnLabel.textContent = 'START AUTO-FLIP';
-            btnSub.textContent = `Tap or Space · Fewer stops = S+ grade`;
-            statusLine.textContent = activeMod !== 'normal'
-              ? `${CHAPTER_MODS[activeMod].name}! Catch the last ${catchWindowPages}p.`
-              : `Auto-flip ready. Catch the last ${catchWindowPages}p.`;
+            btnLabel.textContent = 'FLIP';
+            btnSub.textContent = pagesLeft === totalPages
+              ? `Tap or Space · Challenge ${rival.name}`
+              : shrunk
+              ? `Your window is now ${activeWin}p · Send it back to ${rival.name}`
+              : `Send the spine back to ${rival.name}`;
+            statusLine.textContent = pagesLeft === totalPages
+              ? (activeMod !== 'normal'
+                  ? `${CHAPTER_MODS[activeMod].name} — open against ${rival.name}.`
+                  : `Open the riffle against ${rival.name}.`)
+              : shrunk
+              ? `Stopped early — window shrunk to ${activeWin}p. Your flip.`
+              : `Clean stop. Flip back to ${rival.name}.`;
           }
         }
       } else {
@@ -1771,12 +2118,18 @@
       }
     }
 
-    function startNewBook(withCue = true, autoStartSolo = false) {
+    function startNewBook(withCue = true) {
       if (withCue && !playAgainReady) return;
       if (withCue) {
         unlockAudio();
         playDealSound();
+        if (gameMode === 'solo' && newlyUnlockedRival) {
+          const idx = TABLE_RIVALS.findIndex((r) => r.id === newlyUnlockedRival.id);
+          if (idx >= 0) currentRivalIdx = idx;
+        }
       }
+      newlyUnlockedRival = null;
+      lastRivalNote = '';
 
       activeThicknessKey = resolveThicknessKey();
       const preset = THICK_PRESETS[activeThicknessKey];
@@ -1786,8 +2139,8 @@
       rollChapterModifier();
 
       soloStopsUsed = 0;
-      soloCurrentPauseDur = Math.max(0.60, 0.95 - soloStreak * 0.06);
-      soloPauseLeft = 0;
+      soloEarlyStops = 0;
+      botTurnDelay = 0;
       mercyClingLeft = 0;
 
       if (gameMode === '2p') {
@@ -1799,8 +2152,9 @@
           stopper = 2;
         }
       } else {
+        // Solo VS The Table: You open the flip, Rival reacts first!
         flipper = 1;
-        stopper = 1;
+        stopper = 2;
       }
 
       isFlipping = false;
@@ -1830,31 +2184,31 @@
       cooldownBar.style.width = '0%';
       newBookText.textContent = 'Hold Result…';
 
-      if (gameMode === 'solo' && autoStartSolo) {
-        soloPauseLeft = 0.42;
-      }
-
       updateSettingsUI();
       syncUI();
     }
 
-    function startFlip(fromAuto = false) {
+    function startFlip(fromBot = false) {
       if (gameOver || isFlipping || isCoasting) return;
       const unlockPromise = unlockAudio();
       isFlipping = true;
-      soloPauseLeft = 0;
+      botTurnDelay = 0;
       mercyClingLeft = 0;
       flipStartTime = performance.now();
       lastActionTime = flipStartTime;
       thumbFlick = 1;
       pickNextDynamicTarget((1 - pagesLeft / totalPages) >= FINAL_PHASE_START);
 
+      if (gameMode === 'solo' && stopper === 2) {
+        planRivalStop();
+      }
+
       const ratio = pagesLeft / totalPages;
       const inFinal = (1 - ratio) >= FINAL_PHASE_START;
       spawnLeaf(0.45, inFinal);
       playPaperFlutter(ratio, inFinal, dynSpeedMult);
 
-      if (!fromAuto && unlockPromise && typeof unlockPromise.then === 'function') {
+      if (!fromBot && unlockPromise && typeof unlockPromise.then === 'function') {
         unlockPromise.then(() => {
           if (isFlipping && !gameOver) {
             lastSoundAt = 0;
@@ -1869,18 +2223,24 @@
       gameOver = true;
       isFlipping = false;
       isCoasting = false;
-      soloPauseLeft = 0;
+      botTurnDelay = 0;
       mercyClingLeft = 0;
       endOutcome = outcome; // 'win' | 'overshoot'
       winner = winPlayer;
       slippedPlayer = outcome === 'win' ? 0 : stopper;
       winBonusLine = '';
-      winGrade = outcome === 'win' ? computeWinGrade(marginPages, soloStopsUsed) : '';
       isNewRecord = false;
       lastWinMargin = marginPages;
+      newlyUnlockedRival = null;
+
+      const activeWin = getActiveCatchWindow();
+      winGrade = (outcome === 'win' && (gameMode === '2p' || winPlayer === 1))
+        ? computeWinGrade(marginPages, soloStopsUsed, activeWin)
+        : (outcome === 'overshoot' && gameMode === 'solo' && winPlayer === 1 ? 'A' : '');
 
       if (gameMode === 'solo') {
-        if (outcome === 'win') {
+        const rival = currentRival();
+        if (winPlayer === 1) {
           soloLossStreak = 0;
           if (soloMercyWinsLeft > 0) soloMercyWinsLeft -= 1;
 
@@ -1890,10 +2250,22 @@
             try { localStorage.setItem('riffle_pro_best_streak', String(soloBestStreak)); } catch (_) {}
           }
 
-          const basePts = soloStopsUsed === 1 ? 350 : soloStopsUsed === 2 ? 240 : soloStopsUsed <= 3 ? 160 : 100;
-          const exactBonus = marginPages <= 1 ? 150 : marginPages <= 2 ? 75 : 0;
+          // Unlock next Table Rival on first victory against current seat
+          if (!beatenRivals.includes(rival.id)) {
+            beatenRivals.push(rival.id);
+            try { localStorage.setItem('riffle_pro_rivals_beaten', JSON.stringify(beatenRivals)); } catch (_) {}
+            if (currentRivalIdx + 1 < TABLE_RIVALS.length) {
+              newlyUnlockedRival = TABLE_RIVALS[currentRivalIdx + 1];
+            }
+          }
+
+          const tierBonus = (currentRivalIdx + 1) * 75;
+          const basePts = outcome === 'win'
+            ? (soloStopsUsed <= 1 ? 350 : soloStopsUsed === 2 ? 250 : 175)
+            : 200;
+          const exactBonus = (outcome === 'win' && marginPages <= 1) ? 150 : (outcome === 'win' && marginPages <= 2) ? 75 : 0;
           const goldMult = activeMod === 'golden' ? 2 : 1;
-          const earned = (basePts + exactBonus) * soloStreak * goldMult;
+          const earned = (basePts + tierBonus + exactBonus) * soloStreak * goldMult;
           soloPoints += earned;
 
           if (soloPoints > soloBestPoints) {
@@ -1902,13 +2274,15 @@
             try { localStorage.setItem('riffle_pro_best_pts', String(soloBestPoints)); } catch (_) {}
           }
 
-          const rank = activeMod === 'golden'
+          const rank = outcome === 'overshoot'
+            ? 'RIVAL OVERSHOT'
+            : activeMod === 'golden'
             ? '2X GOLDEN'
-            : soloStopsUsed === 1
+            : soloStopsUsed <= 1
             ? '1-STOP SNIPER'
             : marginPages <= 1
-            ? 'EXACT LAST PAGE'
-            : `${soloStopsUsed}-STOP CATCH`;
+            ? 'EXACT FINAL PAGE'
+            : `${activeWin}P CATCH`;
           winBonusLine = `+${earned} PTS · ${rank}`;
         } else {
           soloStreak = 0;
@@ -1943,36 +2317,48 @@
       }
 
       endClock = 0;
-      stackShake = outcome === 'win' ? 6.5 : 9.0;
+      const isPlayerWin = gameMode === '2p' ? (outcome === 'win') : (winPlayer === 1);
+      stackShake = isPlayerWin ? 6.5 : 9.0;
       roundEndedAt = performance.now();
       playAgainReady = false;
       lastCooldownStep = -1;
 
-      if (outcome === 'win') {
-        winBadge = isNewRecord
-          ? 'NEW PERSONAL BEST'
-          : activeMod === 'golden'
-          ? 'GOLDEN VOLUME'
-          : (gameMode === 'solo' && soloStopsUsed === 1)
-          ? '1-STOP SNIPER'
-          : 'WINNING PAGE';
-        winTitle = gameMode === 'solo' ? 'You Caught It!' : `${pName(winPlayer)} Wins`;
-        const marginTxt = marginPages <= 1
-          ? 'Exact final page!'
-          : `${marginPages} pages from the end`;
-        winMeta = gameMode === 'solo'
-          ? `${marginTxt} · ${winBonusLine}`
-          : `${marginTxt} · ${sourceLabel}`;
-      } else {
-        winBadge = 'OVERSHOT!';
-        winTitle = gameMode === 'solo' ? 'Too Late!' : `${pName(winPlayer)} Wins`;
-        if (coastedOver) {
-          winMeta = gameMode === 'solo'
-            ? 'Thumb momentum carried the last page past'
-            : `${pName(stopper)}'s stop slid past the final page`;
+      if (gameMode === 'solo') {
+        const rival = currentRival();
+        if (winPlayer === 1) {
+          winBadge = newlyUnlockedRival
+            ? `TIER ${rival.tier} CLEARED`
+            : isNewRecord
+            ? 'NEW PERSONAL BEST'
+            : activeMod === 'golden'
+            ? 'GOLDEN VOLUME'
+            : outcome === 'overshoot'
+            ? `${rival.name.toUpperCase()} SLIPPED`
+            : 'WINNING PAGE';
+          winTitle = `You Beat ${rival.name}`;
+          winMeta = outcome === 'win'
+            ? `${marginPages <= 1 ? 'Exact final page!' : marginPages + 'p from end'} · ${winBonusLine}`
+            : `${rival.name} overshot · ${winBonusLine}`;
         } else {
-          winMeta = gameMode === 'solo'
-            ? 'The final page flew right off the cover'
+          winBadge = outcome === 'win' ? 'OUTPLAYED' : 'OVERSHOT!';
+          winTitle = `${rival.name} Wins`;
+          winMeta = outcome === 'win'
+            ? `${rival.name} caught ${marginPages <= 1 ? 'the final page' : marginPages + 'p from the end'}`
+            : coastedOver
+            ? 'Thumb momentum carried the last page past'
+            : 'The final page flew right off the cover';
+        }
+      } else {
+        if (outcome === 'win') {
+          winBadge = activeMod === 'golden' ? 'GOLDEN VOLUME' : 'WINNING PAGE';
+          winTitle = `${pName(winPlayer)} Wins`;
+          const marginTxt = marginPages <= 1 ? 'Exact final page!' : `${marginPages} pages from the end`;
+          winMeta = `${marginTxt} · ${sourceLabel}`;
+        } else {
+          winBadge = 'OVERSHOT!';
+          winTitle = `${pName(winPlayer)} Wins`;
+          winMeta = coastedOver
+            ? `${pName(stopper)}'s stop slid past the final page`
             : `${pName(stopper)} ran out of pages`;
         }
       }
@@ -1982,7 +2368,7 @@
       cooldownBar.style.width = '0%';
       newBookText.textContent = 'Hold Result…';
 
-      if (outcome === 'win') {
+      if (isPlayerWin) {
         playBookSnap();
         playWinChime();
         spawnVictoryConfetti(winPlayer);
@@ -1997,7 +2383,8 @@
     function resolveStopAfterCoast() {
       isCoasting = false;
       const mercy = isMercyActive();
-      const effectiveWindow = mercy ? (catchWindowPages + 1) : catchWindowPages;
+      const baseWin = getActiveCatchWindow();
+      const effectiveWindow = mercy ? (baseWin + 1) : baseWin;
       const remainingInt = Math.ceil(pagesLeft);
 
       if (pagesLeft <= 0 && !mercy) {
@@ -2010,18 +2397,35 @@
         concludeRound(
           'win',
           stopper,
-          coastSource === 'voice' ? 'Voice' : 'Tap',
-          Math.max(1, Math.min(catchWindowPages, remainingInt)),
+          coastSource === 'voice' ? 'Voice' : (coastSource === 'bot' ? currentRival().name : 'Tap'),
+          Math.max(1, Math.min(baseWin, remainingInt)),
           false
         );
         return;
       }
 
+      // Clean mid-book stop
       playBookSnap();
-      if (navigator.vibrate) navigator.vibrate(12);
+      if (navigator.vibrate && coastSource !== 'bot') navigator.vibrate(12);
 
       if (gameMode === 'solo') {
-        soloPauseLeft = soloCurrentPauseDur;
+        if (stopper === 1) {
+          // Combo 1: Early stop shrinks YOUR winning window & raises pace pressure!
+          const prevWin = getActiveCatchWindow();
+          soloEarlyStops += 1;
+          const nextWin = getActiveCatchWindow();
+          if (nextWin < prevWin) playShrinkClick();
+          flipper = 1;
+          stopper = 2;
+        } else {
+          // Rival stopped mid-book — note remaining pages & let Rival take the spine
+          const pctLeft = Math.max(1, Math.round((pagesLeft / totalPages) * 100));
+          const baitHint = remainingInt <= catchWindowPages + 9 ? ` — baiting you!` : '';
+          lastRivalNote = `${currentRival().name} stopped at ${pctLeft}% left${baitHint}`;
+          flipper = 2;
+          stopper = 1;
+          botTurnDelay = 0.85;
+        }
       } else {
         const prevFlipper = flipper;
         flipper = stopper;
@@ -2033,8 +2437,12 @@
     function triggerStop(source = 'tap') {
       const now = performance.now();
       if (!isFlipping || isCoasting || gameOver) return;
-      if (now - lastActionTime < TAP_BOUNCE_MS) return;
-      if (source === 'voice' && now - flipStartTime < VOICE_MUTE_AFTER_FLIP_MS) return;
+      if (source !== 'bot') {
+        if (gameMode === 'solo' && stopper === 2) return;
+        if (now - lastActionTime < TAP_BOUNCE_MS) return;
+        if (now - flipStartTime < MIN_FLIP_MS) return;
+        if (source === 'voice' && now - flipStartTime < VOICE_MUTE_AFTER_FLIP_MS) return;
+      }
 
       lastActionTime = now;
       isFlipping = false;
@@ -2043,7 +2451,7 @@
       stackShake = 3.8;
       thumbFlick = 0.7;
 
-      if (gameMode === 'solo') {
+      if (gameMode === 'solo' && stopper === 1) {
         soloStopsUsed += 1;
       }
 
@@ -2057,24 +2465,28 @@
         return;
       }
 
-      let slideMult = mercy ? 0.42 : (1 + Math.min(0.26, heat * 0.04));
-      if (activeMod === 'heavy' && !mercy) slideMult *= 1.32;
+      let slideMult = mercy ? 0.42 : (1 + Math.min(0.24, heat * 0.035));
+      if (gameMode === 'solo') slideMult *= currentRival().slideMult;
+      if (activeMod === 'heavy' && !mercy) slideMult *= 1.30;
       if (gameMode === '2p' && twoPRoundsPlayed < 2 && !mercy) slideMult *= 0.80;
 
       const speedSlide = (0.65 + (currentPagesPerSec / 36) * 1.15) * slideMult;
-      const organicJitter = (Math.random() - 0.5) * (mercy ? 0.14 : 0.30);
+      const organicJitter = (Math.random() - 0.5) * (mercy ? 0.14 : 0.28);
       coastPagesLeft = Math.max(mercy ? 0.35 : 0.65, speedSlide + organicJitter);
       coastVelocity = Math.max(18, currentPagesPerSec * 0.80);
     }
 
     function handlePrimaryAction() {
       if (gameOver || isCoasting) return;
-      if (isFlipping) {
-        triggerStop('tap');
-      } else if (gameMode === 'solo' && soloPauseLeft > 0) {
-        return;
+      if (gameMode === 'solo') {
+        if (isFlipping && stopper === 1) {
+          triggerStop('tap');
+        } else if (!isFlipping && flipper === 1 && botTurnDelay <= 0) {
+          startFlip(false);
+        }
       } else {
-        startFlip(false);
+        if (isFlipping) triggerStop('tap');
+        else startFlip(false);
       }
     }
 
@@ -2252,9 +2664,10 @@
       const cx = foldX + openPageW / 2;
       const cy = topY + bookH * 0.5;
       const lenScale = winTitle.length > 13 ? 13 / winTitle.length : 1;
-      const titlePx = Math.max(20, Math.min(31, Math.round(openPageW * 0.122 * lenScale)));
+      const titlePx = Math.max(17, Math.min(30, Math.round(openPageW * 0.122 * lenScale)));
+      const showGoldLeaf = gameMode === '2p' ? (endOutcome === 'win') : (winner === 1);
 
-      if (endOutcome === 'win') {
+      if (showGoldLeaf) {
         const settleP = Math.min(1, endClock / 0.38);
         const settleEase = 1 - Math.pow(1 - settleP, 3);
 
@@ -2263,7 +2676,6 @@
         ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
         ctx.clip();
 
-        // Gilded collector's Winning Leaf stays open right inside the hardcover
         const leafGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
         leafGrad.addColorStop(0, '#e3d5ba');
         leafGrad.addColorStop(0.10, '#fbf4e3');
@@ -2367,7 +2779,7 @@
         ctx.stroke();
 
         ctx.fillStyle = '#5c4b3c';
-        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.font = '600 10.5px -apple-system, sans-serif';
         ctx.fillText(winMeta, cx, topY + bookH - 30);
         ctx.restore();
 
@@ -2397,7 +2809,7 @@
         }
         ctx.restore();
       } else {
-        // OVERSHOOT: Bare dark empty back cover while the final page shoots right off
+        // Dark Defeat / Overshoot Cover
         const slideP = Math.min(1, endClock / 0.52);
         const slideEase = 1 - Math.pow(1 - slideP, 2.3);
         const textAlpha = Math.min(1, Math.max(0, (endClock - 0.12) / 0.25));
@@ -2424,7 +2836,7 @@
 
         ctx.fillStyle = '#ef5b5f';
         ctx.font = '800 11px -apple-system, sans-serif';
-        ctx.fillText('OVERSHOT · 0 PAGES LEFT', cx, topY + 42);
+        ctx.fillText(endOutcome === 'overshoot' ? 'OVERSHOT · 0 PAGES LEFT' : winBadge, cx, topY + 42);
 
         ctx.fillStyle = '#fff5ee';
         ctx.font = `700 ${titlePx}px Georgia, serif`;
@@ -2437,7 +2849,7 @@
         ctx.stroke();
 
         ctx.fillStyle = 'rgba(243, 224, 220, 0.85)';
-        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.font = '600 10.5px -apple-system, sans-serif';
         ctx.fillText(winMeta, cx, topY + bookH - 30);
         ctx.restore();
 
@@ -2448,7 +2860,7 @@
         }
         ctx.restore();
 
-        if (slideP < 1) {
+        if (endOutcome === 'overshoot' && slideP < 1) {
           ctx.save();
           const tx = foldX + openPageW * 0.5 + slideEase * (openPageW * 0.88 + 90);
           const ty = cy - Math.sin(slideP * Math.PI) * 34 + slideEase * 22;
@@ -2492,16 +2904,18 @@
       const inFinalPhase = !gameOver && progress >= FINAL_PHASE_START;
       const alertColor = inFinalPhase ? ALERT_RGB : getAlertColor(ratio);
 
+      const isGoodEnd = gameOver && (gameMode === '2p' ? endOutcome === 'win' : winner === 1);
+
       // Ambient spotlight
       const haloAlpha = gameOver
-        ? (endOutcome === 'win' ? 0.16 + Math.sin(clockSec * 2.4) * 0.04 : 0.16)
+        ? (isGoodEnd ? 0.16 + Math.sin(clockSec * 2.4) * 0.04 : 0.16)
         : inFinalPhase
         ? 0.08 + Math.abs(Math.sin(clockSec * 12)) * 0.11
         : activeMod === 'golden'
         ? 0.13
         : 0.09;
       const haloColor = gameOver
-        ? (endOutcome === 'win' ? [235, 209, 151] : ALERT_RGB)
+        ? (isGoodEnd ? [235, 209, 151] : ALERT_RGB)
         : (activeMod === 'golden' && !inFinalPhase)
         ? [235, 209, 151]
         : alertColor;
@@ -2527,7 +2941,7 @@
         ? Math.sin(clockSec * 18) * 1.4
         : Math.sin(clockSec * 2.0) * 2.1;
       const dealY = dealSettle * dealSettle * 18;
-      const winPop = (gameOver && endOutcome === 'win' && endClock < 0.36)
+      const winPop = (isGoodEnd && endClock < 0.36)
         ? 1 + Math.sin((endClock / 0.36) * Math.PI) * 0.032
         : 1;
       const shakeX = (stackShake ? (Math.random() - 0.5) * stackShake : 0) + tensionTremor;
@@ -2542,7 +2956,7 @@
       const foldX = coverX + stackW;
       const openPageW = totalCoverW - stackW;
 
-      if (gameOver && endOutcome === 'win' && Math.random() < dt * 8) {
+      if (isGoodEnd && Math.random() < dt * 8) {
         spawnWinSparkle(foldX - 10, topY - 12, openPageW + 20, bookH + 24);
       }
 
@@ -2584,10 +2998,10 @@
         [8, 14, 14, 8]
       );
       ctx.fill();
-      ctx.strokeStyle = (gameOver && endOutcome === 'win') || activeMod === 'golden'
+      ctx.strokeStyle = isGoodEnd || activeMod === 'golden'
         ? 'rgba(235, 209, 151, 0.72)'
         : 'rgba(212, 185, 138, 0.28)';
-      ctx.lineWidth = (gameOver && endOutcome === 'win') || activeMod === 'golden' ? 1.4 : 1;
+      ctx.lineWidth = isGoodEnd || activeMod === 'golden' ? 1.4 : 1;
       ctx.stroke();
 
       // Left remaining page stack
@@ -2630,7 +3044,7 @@
         ctx.fillRect(coverX, topY, Math.min(3.5, stackW), bookH);
       }
 
-      // Open page during play vs Winning Leaf / Overshoot end state
+      // Open page during play vs End State
       if (gameOver) {
         drawEndState(foldX, topY, openPageW, bookH, botY);
       } else {
@@ -2743,7 +3157,7 @@
         ctx.fill();
       }
 
-      // Ongoing floating golden sparkles on the Winning Leaf screen
+      // Ongoing floating golden sparkles on win
       for (let i = winSparkles.length - 1; i >= 0; i--) {
         const s = winSparkles[i];
         s.x += s.vx * dt;
@@ -2771,7 +3185,7 @@
         ctx.restore();
       }
 
-      // Celebratory foil confetti burst on win
+      // Celebratory foil confetti burst
       for (let i = confetti.length - 1; i >= 0; i--) {
         const c = confetti[i];
         c.vy += 310 * dt;
@@ -2839,11 +3253,11 @@
 
       ctx.textAlign = 'right';
       ctx.fillStyle = gameOver
-        ? (endOutcome === 'win' ? '#ebd197' : '#ef6d71')
+        ? (isGoodEnd ? '#ebd197' : '#ef6d71')
         : rgbStr(lerpRGB(alertColor, [255, 250, 240], 0.22), 0.95);
       ctx.fillText(
         gameOver
-          ? (endOutcome === 'win' ? 'WINNING PAGE!' : 'OVERSHOT')
+          ? (isGoodEnd ? 'VICTORY' : (endOutcome === 'overshoot' ? 'OVERSHOT' : 'OUTPLAYED'))
           : `${Math.max(0, Math.round(ratio * 100))}% LEFT`,
         coverX + totalCoverW,
         gaugeY + 20
@@ -2866,15 +3280,17 @@
           playAgainReady = true;
           newBookBtn.disabled = false;
           newBookBtn.classList.add('ready');
-          newBookText.textContent = 'Play Again';
+          newBookText.textContent = (gameMode === 'solo' && newlyUnlockedRival)
+            ? `Face ${newlyUnlockedRival.name}`
+            : 'Play Again';
         }
       }
 
-      // Solo Mode silent auto-resume pause (button stays hidden until resume)
-      if (gameMode === 'solo' && !gameOver && !isFlipping && !isCoasting && soloPauseLeft > 0) {
-        soloPauseLeft -= dt;
-        if (soloPauseLeft <= 0) {
-          soloPauseLeft = 0;
+      // Rival silent beat before taking the spine and flipping back to you
+      if (gameMode === 'solo' && !gameOver && !isFlipping && !isCoasting && flipper === 2 && botTurnDelay > 0) {
+        botTurnDelay -= dt;
+        if (botTurnDelay <= 0) {
+          botTurnDelay = 0;
           playResumeTick();
           startFlip(true);
         }
@@ -2921,8 +3337,14 @@
           }
 
           const sizePace = activeThicknessKey === 'thin' ? 0.72 : activeThicknessKey === 'thick' ? 1.15 : 1.0;
-          let diffMult = 1 + Math.min(0.40, heat * 0.06);
-          if (gameMode === '2p' && twoPRoundsPlayed < 2 && heat === 0) diffMult = 0.88;
+          let diffMult = 1 + Math.min(0.36, heat * 0.045);
+          if (gameMode === 'solo') {
+            diffMult *= currentRival().speedMult;
+            // Shrinking Window Rule: each early stop adds +6% pace pressure!
+            diffMult *= (1 + Math.min(0.24, soloEarlyStops * 0.06));
+          } else if (twoPRoundsPlayed < 2 && heat === 0) {
+            diffMult = 0.88;
+          }
           if (activeMod === 'golden') diffMult *= 1.08;
           if (activeMod === 'turbo' && inFinalPhase) diffMult *= 1.16;
 
@@ -2947,7 +3369,14 @@
             if (Math.random() < 0.32) spawnMotes(viewW * 0.56, viewH * 0.44, 1);
           }
 
-          if (pagesLeft <= 0) {
+          // Rival AI Stop Trigger
+          if (gameMode === 'solo' && stopper === 2 && !botIntendsOvershoot) {
+            if (pagesLeft <= botTargetPages && (now - flipStartTime) >= 440) {
+              triggerStop('bot');
+            }
+          }
+
+          if (isFlipping && pagesLeft <= 0) {
             if (mercy) {
               mercyClingLeft = 0.16;
               spawnLeaf(0.7, true);
@@ -2955,7 +3384,7 @@
             } else {
               concludeRound('overshoot', flipper, 'Overshot', 0, false);
             }
-          } else {
+          } else if (isFlipping) {
             updateAlertChip(false);
           }
         } else if (mercyClingLeft > 0) {
@@ -2977,9 +3406,8 @@
       gameMode = nextMode;
       settingsPopover.classList.remove('open');
       updateSettingsUI();
-      startNewBook(false, false);
+      startNewBook(false);
 
-      // Ask Player 2's name only when switching into 2P mode for the first time
       if (nextMode === '2p' && !p2AskedThisSession && playerNames[2] === 'Player 2') {
         openNamesModal('p2-only');
       }
@@ -2989,7 +3417,7 @@
       if (thicknessSetting === nextThick && !gameOver) return;
       thicknessSetting = nextThick;
       updateSettingsUI();
-      startNewBook(false, false);
+      startNewBook(false);
     }
 
     modeSoloBtn.addEventListener('pointerup', (e) => {
@@ -3032,6 +3460,7 @@
       e.preventDefault();
       e.stopPropagation();
       catchWindowPages = Number(chip.dataset.catch);
+      soloEarlyStops = 0;
       updateSettingsUI();
       syncUI();
     });
@@ -3062,10 +3491,13 @@
         if (e.key === 'Enter') saveNames();
         return;
       }
-      if (guideOverlay.classList.contains('open') || namesOverlay.classList.contains('open')) {
+      if (guideOverlay.classList.contains('open') ||
+          namesOverlay.classList.contains('open') ||
+          rivalsOverlay.classList.contains('open')) {
         if (e.key === 'Escape') {
           guideOverlay.classList.remove('open');
           namesOverlay.classList.remove('open');
+          rivalsOverlay.classList.remove('open');
         }
         return;
       }
@@ -3078,7 +3510,7 @@
         settingsPopover.classList.remove('open');
         unlockAudio();
         if (gameOver && playAgainReady) {
-          startNewBook(true, gameMode === 'solo');
+          startNewBook(true);
         } else {
           handlePrimaryAction();
         }
@@ -3100,23 +3532,26 @@
     // Protected Play Again button
     newBookBtn.addEventListener('pointerup', (e) => {
       e.preventDefault();
-      if (playAgainReady) startNewBook(true, gameMode === 'solo');
+      if (playAgainReady) startNewBook(true);
     });
     newBookBtn.addEventListener('touchstart', (e) => {
       e.preventDefault();
       unlockAudio();
     }, { passive: false });
 
-    // One-tap Share Score / Challenge card
+    // One-tap Share Score / Table Challenge card
     async function shareResult() {
       const shareUrl = window.location.href;
       let text = '';
       if (gameMode === 'solo') {
-        if (endOutcome === 'win') {
-          const marginLabel = lastWinMargin <= 1 ? 'Exact Final Page!' : `${lastWinMargin}p from the end`;
-          text = `📖 Riffle Pro — Grade ${winGrade}!\n🔥 Streak x${soloStreak} · ${soloPoints} pts (Best ${soloBestPoints})\n⚡ ${marginLabel} (${catchWindowPages}p window)\nCan you beat my score? ${shareUrl}`;
+        const rival = currentRival();
+        if (winner === 1) {
+          const marginLabel = endOutcome === 'win'
+            ? (lastWinMargin <= 1 ? 'Exact Final Page!' : `${lastWinMargin}p from the end`)
+            : `${rival.name} overshot!`;
+          text = `📖 Riffle Pro — Defeated ${rival.name} (${rival.tier}/V)${winGrade ? ' · Grade ' + winGrade : ''}!\n🔥 Streak x${soloStreak} · ${soloPoints} pts (Best ${soloBestPoints})\n⚡ ${marginLabel} · Table ${beatenRivals.length}/5\nCan you beat The Archivist? ${shareUrl}`;
         } else {
-          text = `📖 Riffle Pro — My Best: ${soloBestPoints} pts (Streak x${soloBestStreak}) ⚡\nCan you stop on the last ${catchWindowPages} pages without overshooting?\n${shareUrl}`;
+          text = `📖 Riffle Pro — Table ${beatenRivals.length}/5 · Best ${soloBestPoints} pts ⚡\nCan you outsmart ${rival.name} with the Shrinking Window?\n${shareUrl}`;
         }
       } else {
         text = `📖 Riffle Pro 2P Duel!\n👑 ${pName(1)} ${scores[1]} – ${scores[2]} ${pName(2)}\nPlay here: ${shareUrl}`;
@@ -3198,7 +3633,7 @@
           const triggerLevel = Math.max(0.16, ambientFloor * 3.1);
           const isHot = rms >= triggerLevel;
 
-          if (isHot && isFlipping) {
+          if (isHot && isFlipping && (gameMode === '2p' || stopper === 1)) {
             triggerStop('voice');
           }
 
@@ -3221,7 +3656,9 @@
           recognition.lang = 'en-IN';
           recognition.onresult = (event) => {
             const phrase = event.results[event.results.length - 1][0].transcript.toLowerCase();
-            if (phrase.includes('stop') && isFlipping) triggerStop('voice');
+            if (phrase.includes('stop') && isFlipping && (gameMode === '2p' || stopper === 1)) {
+              triggerStop('voice');
+            }
           };
           recognition.onerror = () => {};
           recognition.onend = () => {
@@ -3275,9 +3712,7 @@
       unlockAudio();
     }, { passive: false });
 
-    guideOverlay.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-    });
+    guideOverlay.addEventListener('pointerdown', (e) => e.stopPropagation());
     guideOverlay.addEventListener('pointerup', (e) => {
       e.stopPropagation();
       if (!guideCard.contains(e.target)) {
@@ -3287,7 +3722,25 @@
       }
     });
 
-    // Player Names Modal controls (P2-only on first 2P toggle, Both on manual edit)
+    // The Table (5 Rivals) modal controls
+    function openTableModal() {
+      settingsPopover.classList.remove('open');
+      renderTableModal();
+      rivalsOverlay.classList.add('open');
+    }
+
+    openTableBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      openTableModal();
+    });
+    closeRivalsBtn.addEventListener('click', () => rivalsOverlay.classList.remove('open'));
+    rivalsOverlay.addEventListener('click', (e) => {
+      if (!rivalsCard.contains(e.target)) rivalsOverlay.classList.remove('open');
+    });
+
+    // Player Names Modal controls
     function openNamesModal(scope = 'both') {
       namesModalScope = scope;
       settingsPopover.classList.remove('open');
@@ -3334,10 +3787,15 @@
     namesOverlay.addEventListener('click', (e) => {
       if (!namesCard.contains(e.target)) namesOverlay.classList.remove('open');
     });
-    [p1Card, p2Card].forEach((card) => {
-      card.addEventListener('pointerup', () => {
-        if (gameMode === '2p' && !isFlipping && !isCoasting && !gameOver) openNamesModal('both');
-      });
+
+    p1Card.addEventListener('pointerup', () => {
+      if (gameMode === '2p' && !isFlipping && !isCoasting && !gameOver) openNamesModal('both');
+    });
+    p2Card.addEventListener('pointerup', () => {
+      if (isFlipping || isCoasting || gameOver) return;
+      unlockAudio();
+      if (gameMode === '2p') openNamesModal('both');
+      else openTableModal();
     });
 
     try {
@@ -3347,7 +3805,7 @@
     }
 
     updateSettingsUI();
-    startNewBook(false, false);
+    startNewBook(false);
     requestAnimationFrame(loop);
   </script>
 </body>
