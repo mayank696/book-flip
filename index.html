@@ -22,7 +22,7 @@
       grid-template-rows: auto 1fr auto auto;
       padding: 10px 12px 14px;
       gap: 10px;
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
     }
     .topbar {
@@ -37,7 +37,7 @@
       border: 1px solid #3c342c;
       padding: 6px 12px;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
     }
     .pill {
@@ -60,10 +60,10 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 45%, #2b241d 0%, #171411 72%);
-      border: 1px solid #2f2822;
+      background: radial-gradient(circle at 50% 48%, #31281f 0%, #171310 74%);
+      border: 1px solid #332b24;
       border-radius: 20px;
-      padding: 12px;
+      padding: 10px;
       overflow: hidden;
     }
     .status {
@@ -71,13 +71,13 @@
       font-weight: 700;
       text-align: center;
       min-height: 22px;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       z-index: 3;
     }
     .book-canvas-wrap {
       width: 100%;
       flex: 1;
-      min-height: 220px;
+      min-height: 240px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -86,14 +86,14 @@
     canvas#bookCanvas {
       width: 100%;
       height: 100%;
-      max-height: 420px;
+      max-height: 460px;
       display: block;
     }
     .rematch-btn {
       position: absolute;
       bottom: 14px;
       z-index: 5;
-      padding: 10px 22px;
+      padding: 11px 24px;
       border-radius: 999px;
       border: none;
       background: #f0be46;
@@ -101,7 +101,7 @@
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       display: none;
     }
     .meter-row {
@@ -169,7 +169,7 @@
     </div>
 
     <div class="stage">
-      <div class="status" id="status">Hold FLIP to riffle pages</div>
+      <div class="status" id="status">Tap FLIP to riffle pages</div>
       <div class="book-canvas-wrap">
         <canvas id="bookCanvas"></canvas>
       </div>
@@ -199,8 +199,8 @@
     const micLabel = document.getElementById('micLabel');
     const meterBar = document.getElementById('meterBar');
 
-    let totalPages = 90;
-    let pagesLeft = 90;
+    let totalPages = 140;
+    let pagesLeft = 140;
     let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
@@ -210,7 +210,6 @@
     let lastStopTime = 0;
     let audioCtx = null;
 
-    // Animated leaves flying across the horizontal book
     const leaves = [];
 
     // Voice state
@@ -241,21 +240,21 @@
     function playRiffleBurst(ratioLeft) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      if (now - lastSoundTime < 0.024) return;
+      if (now - lastSoundTime < 0.016) return;
       lastSoundTime = now;
 
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
-      const baseFreq = 420 + (1 - ratioLeft) * 520 + (Math.random() * 140);
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(160, now + 0.022);
+      const freq = 520 + (1 - ratioLeft) * 650 + Math.random() * 180;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(170, now + 0.018);
       gain.gain.setValueAtTime(0.055, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.028);
+      osc.stop(now + 0.022);
     }
 
     function playThud(win = false) {
@@ -264,27 +263,28 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = win ? 'sine' : 'sawtooth';
-      osc.frequency.setValueAtTime(win ? 520 : 150, now);
-      osc.frequency.exponentialRampToValueAtTime(win ? 780 : 42, now + 0.22);
+      osc.frequency.setValueAtTime(win ? 560 : 155, now);
+      osc.frequency.exponentialRampToValueAtTime(win ? 860 : 45, now + 0.2);
       gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.25);
+      osc.stop(now + 0.24);
     }
 
     function spawnLeaf(speedMult) {
       leaves.push({
         t: 0,
-        speed: (0.14 + Math.random() * 0.08) * speedMult,
-        curve: 0.7 + Math.random() * 0.55
+        speed: (0.24 + Math.random() * 0.14) * speedMult,
+        lift: 0.75 + Math.random() * 0.65,
+        tilt: (Math.random() - 0.5) * 0.28
       });
-      if (leaves.length > 10) leaves.shift();
+      if (leaves.length > 18) leaves.shift();
     }
 
     function startRound() {
-      totalPages = 75 + Math.floor(Math.random() * 75); // 75–149 pages
+      totalPages = 120 + Math.floor(Math.random() * 110); // 120–229 pages
       pagesLeft = totalPages;
       flipper = 1;
       stopper = 2;
@@ -295,7 +295,7 @@
       flipBtn.disabled = false;
       stopBtn.disabled = true;
       turnBadge.textContent = `P${flipper} FLIPS • P${stopper} STOPS`;
-      statusEl.textContent = `P${flipper}: Hold FLIP to riffle`;
+      statusEl.textContent = `P${flipper}: Tap FLIP to riffle`;
     }
 
     function startFlip() {
@@ -310,27 +310,28 @@
 
     function stopFlip(source = 'button') {
       const now = Date.now();
-      if (!isFlipping || gameOver || now - lastStopTime < 220) return;
+      if (!isFlipping || gameOver || now - lastStopTime < 180) return;
       lastStopTime = now;
 
       isFlipping = false;
       stopBtn.disabled = true;
 
-      if (pagesLeft <= 2) {
+      if (pagesLeft <= 3) {
         gameOver = true;
         playThud(true);
-        statusEl.textContent = `STOP (${source})! P${stopper} nails the final page & wins!`;
+        statusEl.textContent = `STOP (${source})! P${stopper} hits the final page & wins!`;
         rematchBtn.style.display = 'inline-block';
         return;
       }
 
       playThud(false);
+      // Swap roles cleanly and keep FLIP enabled so the next player starts their own turn
       const prevFlipper = flipper;
       flipper = stopper;
       stopper = prevFlipper;
       flipBtn.disabled = false;
       turnBadge.textContent = `P${flipper} FLIPS • P${stopper} STOPS`;
-      statusEl.textContent = `STOP (${source})! Swap: P${flipper} flips now`;
+      statusEl.textContent = `STOP (${source})! P${flipper}'s turn — tap FLIP`;
     }
 
     function endOvershoot() {
@@ -339,7 +340,7 @@
       flipBtn.disabled = true;
       stopBtn.disabled = true;
       playThud(false);
-      statusEl.textContent = `Overshot! P${stopper} was late — P${flipper} wins!`;
+      statusEl.textContent = `Overshot! P${stopper} missed the end — P${flipper} wins!`;
       rematchBtn.style.display = 'inline-block';
     }
 
@@ -349,52 +350,83 @@
       ctx.clearRect(0, 0, w, h);
 
       const ratio = Math.max(0, pagesLeft / totalPages);
-      const bookW = Math.min(w * 0.92, 540);
-      const coverH = Math.min(h * 0.62, 230);
-      const stackH = Math.max(10, Math.round(coverH * (0.22 + ratio * 0.78)));
-      const x = (w - bookW) / 2;
-      const y = (h - stackH) / 2 + 8;
+      const bookW = Math.min(w * 0.94, 620);
+      const stackH = Math.max(16, Math.round(Math.min(h * 0.42, 165) * (0.28 + ratio * 0.72)));
+      const cx = w / 2;
+      const cy = h * 0.54;
+      const x = cx - bookW / 2;
+      const y = cy - stackH / 2;
 
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      // Perspective cast shadow
+      const shadowGrad = ctx.createRadialGradient(cx, y + stackH + 22, 20, cx, y + stackH + 22, bookW * 0.55);
+      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+      shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.roundRect(x + 8, y + stackH + 4, bookW - 12, 18, 12);
+      ctx.ellipse(cx, y + stackH + 22, bookW * 0.52, 24, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bottom hardcover
-      ctx.fillStyle = '#5c3318';
+      // 3D bottom cover with perspective taper
+      ctx.fillStyle = '#4a2711';
       ctx.beginPath();
-      ctx.roundRect(x, y + stackH - 6, bookW, 18, 8);
+      ctx.moveTo(x - 6, y + stackH - 2);
+      ctx.lineTo(x + bookW + 6, y + stackH - 2);
+      ctx.lineTo(x + bookW - 4, y + stackH + 18);
+      ctx.lineTo(x + 4, y + stackH + 18);
+      ctx.closePath();
       ctx.fill();
 
-      // Horizontal page block (dominating visual)
-      const grad = ctx.createLinearGradient(0, y, 0, y + stackH);
-      grad.addColorStop(0, '#fffdf7');
-      grad.addColorStop(0.5, '#ede5d2');
-      grad.addColorStop(1, '#cfc3a9');
-      ctx.fillStyle = grad;
+      // 3D front/side page block with depth shading
+      const blockGrad = ctx.createLinearGradient(x, y, x + bookW, y + stackH);
+      blockGrad.addColorStop(0, '#d8ceb9');
+      blockGrad.addColorStop(0.18, '#fffdf7');
+      blockGrad.addColorStop(0.82, '#f2ead8');
+      blockGrad.addColorStop(1, '#c8bca2');
+      ctx.fillStyle = blockGrad;
       ctx.beginPath();
-      ctx.roundRect(x + 6, y, bookW - 12, stackH, 6);
+      ctx.moveTo(x + 14, y);
+      ctx.lineTo(x + bookW - 4, y + 4);
+      ctx.lineTo(x + bookW - 8, y + stackH);
+      ctx.lineTo(x + 14, y + stackH);
+      ctx.closePath();
       ctx.fill();
 
-      // Crisp horizontal page edges
-      ctx.strokeStyle = 'rgba(70, 52, 34, 0.22)';
+      // Layered horizontal page lines
+      ctx.strokeStyle = 'rgba(72, 52, 32, 0.24)';
       ctx.lineWidth = 1;
-      const step = Math.max(3, Math.floor(stackH / 26));
-      for (let py = y + 5; py < y + stackH - 3; py += step) {
+      const step = Math.max(3, Math.floor(stackH / 32));
+      for (let py = y + 6; py < y + stackH - 2; py += step) {
         ctx.beginPath();
-        ctx.moveTo(x + 10, py);
-        ctx.lineTo(x + bookW - 10, py);
+        ctx.moveTo(x + 16, py);
+        ctx.lineTo(x + bookW - 9, py + 1);
         ctx.stroke();
       }
 
-      // Spine accent on left
-      ctx.fillStyle = '#3d210f';
+      // 3D left spine
+      const spineGrad = ctx.createLinearGradient(x - 6, y, x + 18, y);
+      spineGrad.addColorStop(0, '#2a1508');
+      spineGrad.addColorStop(0.55, '#6b3b1b');
+      spineGrad.addColorStop(1, '#3b1f0d');
+      ctx.fillStyle = spineGrad;
       ctx.beginPath();
-      ctx.roundRect(x, y - 2, 18, stackH + 12, [8, 2, 2, 8]);
+      ctx.moveTo(x - 6, y - 4);
+      ctx.lineTo(x + 18, y - 1);
+      ctx.lineTo(x + 18, y + stackH + 14);
+      ctx.lineTo(x - 2, y + stackH + 18);
+      ctx.closePath();
       ctx.fill();
 
-      // Super-fast flipping leaves whipping left-to-right across the top
+      // Top angled open-book deck (gives horizontal 3D depth)
+      ctx.fillStyle = '#fbf6e8';
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y - 1);
+      ctx.lineTo(x + bookW - 4, y + 4);
+      ctx.lineTo(x + bookW - 18, y - 14);
+      ctx.lineTo(x + 26, y - 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // High-speed 3D flipping pages whipping across the top
       for (let i = leaves.length - 1; i >= 0; i--) {
         const lf = leaves[i];
         lf.t += lf.speed;
@@ -402,43 +434,53 @@
           leaves.splice(i, 1);
           continue;
         }
-        const progress = lf.t;
-        const startX = x + 16;
-        const endX = x + bookW - 8;
-        const tipX = startX + (endX - startX) * progress;
-        const archY = y - Math.sin(progress * Math.PI) * (58 * lf.curve);
+        const p = lf.t;
+        const startX = x + 18;
+        const endX = x + bookW + 10;
+        const tipX = startX + (endX - startX) * p;
+        const archH = Math.sin(p * Math.PI) * 92 * lf.lift;
+        const foldX = startX + (tipX - startX) * 0.58;
+
+        // Perspective foreshortening as leaf sweeps over
+        const scaleY = 0.35 + Math.abs(Math.cos(p * Math.PI)) * 0.65;
 
         ctx.save();
-        ctx.globalAlpha = 1 - progress * 0.65;
-        ctx.fillStyle = '#fffef9';
+        ctx.globalAlpha = Math.max(0.15, 1 - p * 0.55);
+        const pageGrad = ctx.createLinearGradient(startX, y - archH, tipX, y);
+        pageGrad.addColorStop(0, '#fffef9');
+        pageGrad.addColorStop(0.65, '#f5ebd6');
+        pageGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
+        ctx.fillStyle = pageGrad;
+
         ctx.beginPath();
         ctx.moveTo(startX, y + 2);
-        ctx.quadraticCurveTo((startX + tipX) * 0.5, archY, tipX, y + progress * 14);
-        ctx.lineTo(tipX - 8, y + progress * 14 + 6);
-        ctx.quadraticCurveTo((startX + tipX) * 0.5, archY + 10, startX, y + 10);
+        ctx.quadraticCurveTo(foldX, y - archH, tipX, y + p * 26);
+        ctx.lineTo(tipX - 18, y + p * 26 + 10 * scaleY);
+        ctx.quadraticCurveTo(foldX - 12, y - archH * 0.72 + 12, startX, y + 14);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
 
-      // Subtle remaining-thickness hint (no exact spoiler counter)
-      ctx.fillStyle = 'rgba(246, 242, 233, 0.72)';
-      ctx.font = '600 12px system-ui, sans-serif';
+      // Qualitative stack indicator
+      ctx.fillStyle = 'rgba(246, 242, 233, 0.78)';
+      ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const feel = ratio > 0.6 ? 'THICK STACK' : ratio > 0.25 ? 'GETTING THIN' : 'FINAL PAGES!';
-      ctx.fillText(feel, w / 2, y + stackH + 34);
+      const label = ratio > 0.6 ? 'THICK STACK' : ratio > 0.25 ? 'GETTING THIN' : 'FINAL PAGES!';
+      ctx.fillText(label, cx, y + stackH + 46);
     }
 
     function loop(now) {
       if (isFlipping && !gameOver) {
         const ratio = Math.max(0, pagesLeft / totalPages);
-        // Fast base speed, accelerating into final pages
-        const intervalMs = Math.max(22, 68 * ratio + 18);
+        // Much faster riffle cadence + multi-page bursts
+        const intervalMs = Math.max(12, 34 * ratio + 10);
         if (now - lastTickTime >= intervalMs) {
           lastTickTime = now;
-          const burst = ratio < 0.22 ? 3 : ratio < 0.55 ? 2 : 1;
+          const burst = ratio < 0.25 ? 6 : ratio < 0.6 ? 4 : 2;
           pagesLeft = Math.max(0, pagesLeft - burst);
-          spawnLeaf(1.35 + (1 - ratio) * 1.4);
+          spawnLeaf(1.6 + (1 - ratio) * 1.8);
+          if (ratio < 0.35) spawnLeaf(1.9);
           playRiffleBurst(ratio);
 
           if (pagesLeft <= 0) {
