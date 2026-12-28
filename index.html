@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Riffle — Magic Flipbook</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5d9e'/%3E%3Crect x='11' y='15' width='42' height='34' rx='6' fill='%23fffdf7' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M32 15v34' stroke='%238b68ff' stroke-width='3'/%3E%3Ccircle cx='44' cy='27' r='6' fill='%23ffbe2e'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5d9e'/%3E%3Crect x='11' y='15' width='42' height='34' rx='6' fill='%23fffdf7' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M32 15v34' stroke='%238b68ff' stroke-width='3'/%3E%3Ccircle cx='44' cy='27' r='6' fill='%23ffbe2e'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg1: #fff6e9;
@@ -144,7 +144,7 @@
       color: #ebd197;
     }
 
-    /* Player cards */
+    /* Player / Challenger cards */
     .players-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -163,6 +163,7 @@
       opacity: 0.72;
       cursor: pointer;
       transition: transform 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+      min-width: 0;
     }
     .p-card.acting {
       opacity: 1;
@@ -178,16 +179,21 @@
       background: linear-gradient(180deg, #ffffff 0%, #fff0f7 100%);
       box-shadow: 0 6px 18px rgba(255, 93, 158, 0.22);
     }
+    .p-card.final-shot {
+      border-color: #ff4757 !important;
+      background: linear-gradient(180deg, #fff5f6 0%, #ffe0e4 100%) !important;
+      box-shadow: 0 6px 18px rgba(255, 71, 87, 0.28) !important;
+    }
     .p-card.won {
       opacity: 1;
       border-color: var(--sun);
       background: linear-gradient(180deg, #fffdf2 0%, #fff0b8 100%);
       box-shadow: 0 8px 22px rgba(255, 190, 46, 0.35);
     }
-    .p-card.solo-star {
-      opacity: 0.98;
-      border-color: rgba(255, 190, 46, 0.55);
-      background: linear-gradient(180deg, #ffffff 0%, #fff9e6 100%);
+    .p-card.solo-rival {
+      opacity: 0.94;
+      border-color: rgba(139, 104, 255, 0.28);
+      background: linear-gradient(180deg, #ffffff 0%, #f6f1ff 100%);
     }
     .p-left {
       display: flex;
@@ -224,15 +230,20 @@
       font-weight: 800;
       color: var(--muted);
       letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .p-card.p1.acting .p-role { color: var(--sky-dark); }
     .p-card.p2.acting .p-role { color: var(--pink-dark); }
+    .p-card.final-shot .p-role { color: #d62839 !important; }
     .p-card.won .p-role { color: #b86c00; }
     .p-score {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 900;
       color: var(--ink);
       padding-left: 4px;
+      flex-shrink: 0;
     }
 
     /* Storybook Stage */
@@ -295,7 +306,7 @@
       to { transform: scale(1.06); }
     }
     .status-line {
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 900;
       color: var(--ink);
       text-align: center;
@@ -304,13 +315,200 @@
     .canvas-wrap {
       width: 100%;
       flex: 1;
-      min-height: 215px;
+      min-height: 220px;
       position: relative;
     }
     canvas#bookCanvas {
       width: 100%;
       height: 100%;
       display: block;
+    }
+
+    /* Challenger Speech Bubble */
+    .speech-bubble {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      z-index: 12;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: #fff;
+      border: 2px solid #9c7cff;
+      box-shadow: 0 6px 18px rgba(102, 74, 150, 0.22);
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Prominent Winner + Interactive Dare Card centered right over the open book */
+    .result-overlay {
+      position: absolute;
+      inset: 4px 6px 6px;
+      z-index: 15;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .result-overlay.open {
+      display: flex;
+      animation: cardPop 0.26s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+    }
+    @keyframes cardPop {
+      from { opacity: 0; transform: scale(0.88) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .result-card {
+      width: 100%;
+      max-width: 348px;
+      padding: 13px 14px 12px;
+      border-radius: 22px;
+      background: rgba(255, 253, 248, 0.96);
+      border: 2.5px solid #ffd059;
+      box-shadow: 0 14px 36px rgba(53, 40, 66, 0.22), inset 0 1px 0 #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      text-align: center;
+    }
+    .res-win-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .res-sticker-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      border: 2px solid #ffd059;
+      background: linear-gradient(180deg, #fff9e3 0%, #ffe8a3 100%);
+      font-size: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(255, 190, 46, 0.28);
+      transition: transform 0.14s ease;
+    }
+    .res-sticker-btn:active { transform: scale(1.18) rotate(-6deg); }
+    .res-win-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      min-width: 0;
+    }
+    .res-headline {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .res-sub {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--pink-dark);
+      margin-top: 2px;
+    }
+
+    /* Prominent Dare Box */
+    .dare-box {
+      width: 100%;
+      padding: 11px 12px 10px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #fff4d6 0%, #ffe6f2 100%);
+      border: 2px solid #ff9ec4;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 5px 14px rgba(255, 93, 158, 0.14);
+    }
+    .dare-box.done {
+      background: linear-gradient(145deg, #e5fbf1 0%, #fff8d9 100%);
+      border-color: #2ec98b;
+    }
+    .dare-kicker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #c92266;
+    }
+    .dare-box.done .dare-kicker { color: #0e8c58; }
+    .dare-text {
+      font-size: 15.5px;
+      font-weight: 900;
+      line-height: 1.28;
+      color: var(--ink);
+    }
+    .dare-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 7px;
+    }
+    .dare-btn {
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: none;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .dare-btn:active { transform: scale(0.96); }
+    .dare-btn.spin {
+      background: #fff;
+      color: var(--purple);
+      border: 1.5px solid #d3c2ff;
+    }
+    .dare-btn.done-btn {
+      background: linear-gradient(180deg, #ff6aa8 0%, #e53880 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 #ab1f59;
+    }
+    .dare-box.done .dare-btn.done-btn {
+      background: linear-gradient(180deg, #3de09d 0%, #1eb374 100%);
+      box-shadow: 0 3px 0 #128051;
+    }
+
+    /* Solo Victory Trophy Banner (inside result card when you beat a Challenger) */
+    .trophy-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #f3ecff 0%, #fff4d6 100%);
+      border: 2px solid #c3adff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .trophy-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #5b38c9;
+    }
+    .trophy-sub {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
     }
 
     /* Interactive Story Picker Strip */
@@ -360,7 +558,7 @@
 
     /* Big Toy-Like Action Dock */
     .controls-dock {
-      min-height: 82px;
+      min-height: 78px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -369,7 +567,7 @@
     }
     .big-btn {
       width: 100%;
-      height: 76px;
+      height: 74px;
       border: none;
       border-radius: 20px;
       display: flex;
@@ -413,6 +611,13 @@
       color: #fff;
       box-shadow: 0 6px 0 #9c1424, 0 10px 24px rgba(224, 40, 62, 0.35);
     }
+    .btn-wait {
+      background: linear-gradient(180deg, #a78bfa 0%, #7c58ed 100%);
+      color: #fff;
+      box-shadow: 0 5px 0 #5635bd;
+      opacity: 0.9;
+      cursor: default;
+    }
 
     /* Protected Play Again Dock */
     .again-wrap {
@@ -422,22 +627,11 @@
       align-items: center;
       gap: 6px;
     }
-    .dare-banner {
-      width: 100%;
-      padding: 6px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1.5px solid rgba(255, 190, 46, 0.65);
-      font-size: 12px;
-      font-weight: 800;
-      color: #5b3700;
-      text-align: center;
-    }
     .again-btn {
       position: relative;
-      width: 84%;
-      max-width: 340px;
-      height: 52px;
+      width: 86%;
+      max-width: 350px;
+      height: 54px;
       border-radius: 999px;
       border: none;
       background: rgba(139, 104, 255, 0.22);
@@ -467,7 +661,7 @@
     .again-btn.ready .cooldown-fill { opacity: 0; }
     .again-text { position: relative; z-index: 2; pointer-events: none; }
 
-    /* Visual Modals (Setup + Visual Guide + Sticker Album) */
+    /* Visual Modals (Setup + Visual Guide + Sticker Album + Challenger Ladder) */
     .overlay {
       position: fixed;
       inset: 0;
@@ -659,6 +853,63 @@
     .st-cell:not(.unlocked) .st-emoji { filter: grayscale(1) opacity(0.22); }
     .st-name { font-size: 9px; font-weight: 800; color: var(--muted); }
     .st-cell.unlocked .st-name { color: #7a4c00; }
+
+    /* Challenger Ladder List */
+    .rival-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rival-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 2px solid #ebe4f8;
+      background: #faf8ff;
+      cursor: pointer;
+      text-align: left;
+    }
+    .rival-row.selected {
+      border-color: var(--purple);
+      background: #efe9ff;
+    }
+    .rival-row.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+    .rival-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rival-emo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 2px 6px rgba(102, 74, 150, 0.12);
+    }
+    .rival-name {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .rival-desc {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .rival-badge {
+      font-size: 12px;
+      font-weight: 900;
+      color: #b86c00;
+    }
   </style>
 </head>
 <body>
@@ -682,32 +933,60 @@
           <div class="p-avatar" id="p1Avatar">🦄</div>
           <div class="p-meta">
             <span class="p-name" id="p1Name">You</span>
-            <span class="p-role" id="p1Role">Tap to Play!</span>
+            <span class="p-role" id="p1Role">Stops ●●●</span>
           </div>
         </div>
         <div class="p-score" id="p1Score">0</div>
       </div>
 
-      <div class="p-card p2 solo-star" id="p2Card">
+      <div class="p-card p2 solo-rival" id="p2Card">
         <div class="p-left">
-          <div class="p-avatar" id="p2Avatar">🔥</div>
+          <div class="p-avatar" id="p2Avatar">🐼</div>
           <div class="p-meta">
-            <span class="p-name" id="p2Name">Streak</span>
-            <span class="p-role" id="p2Role">Stickers 0/12</span>
+            <span class="p-name" id="p2Name">Sleepy Panda</span>
+            <span class="p-role" id="p2Role">Lv 1 · Tap to pick</span>
           </div>
         </div>
-        <div class="p-score" id="p2Score">0</div>
+        <div class="p-score" id="p2Score">🏆0</div>
       </div>
     </div>
 
     <div class="stage" id="stageBox">
       <div class="stage-top">
         <div class="cue-badge" id="cueBadge">📖 Puppy &amp; Butterfly</div>
-        <div class="status-line" id="statusLine">Tap START to watch the story!</div>
+        <div class="status-line" id="statusLine">Tap FLIP to challenge Sleepy Panda!</div>
       </div>
 
       <div class="canvas-wrap">
         <canvas id="bookCanvas"></canvas>
+        <div class="speech-bubble" id="speechBubble">🐼 "Whoa, close!"</div>
+
+        <!-- Prominent Winner + Interactive Dare Card -->
+        <div class="result-overlay" id="resultOverlay">
+          <div class="result-card" id="resultCard">
+            <div class="res-win-row">
+              <button class="res-sticker-btn" id="resStickerBtn" type="button" aria-label="Tap for sparkles">🦄</button>
+              <div class="res-win-text">
+                <div class="res-headline" id="resHeadline">👑 You Win!</div>
+                <div class="res-sub" id="resSub">Caught the Star Zone! ⭐</div>
+              </div>
+            </div>
+
+            <div class="trophy-box" id="trophyBox">
+              <div class="trophy-title" id="trophyTitle">🏆 Trophy Crown Unlocked!</div>
+              <div class="trophy-sub" id="trophySub">Next Rival: 🐶 Bouncy Puppy</div>
+            </div>
+
+            <div class="dare-box" id="dareBox">
+              <div class="dare-kicker" id="dareKicker">🎭 SILLY DARE TIME!</div>
+              <div class="dare-text" id="dareText">Do 3 giant bunny hops! 🐰</div>
+              <div class="dare-actions">
+                <button class="dare-btn spin" id="spinDareBtn" type="button">🎲 New Dare</button>
+                <button class="dare-btn done-btn" id="dareDoneBtn" type="button">✅ Dare Done!</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="story-bar" id="storyBar">
@@ -721,12 +1000,11 @@
 
     <div class="controls-dock">
       <button class="big-btn btn-flip" id="actionBtn" type="button">
-        <span class="big-label" id="btnLabel">START! ✨</span>
-        <span class="big-sub" id="btnSub">Tap or press Space to begin</span>
+        <span class="big-label" id="btnLabel">FLIP! ✨</span>
+        <span class="big-sub" id="btnSub">Tap or press Space to start</span>
       </button>
 
       <div class="again-wrap" id="againWrap">
-        <div class="dare-banner" id="dareBanner">🎉 Tap the sticker on the book for magic sparkles!</div>
         <button class="again-btn" id="againBtn" type="button" disabled>
           <span class="cooldown-fill" id="cooldownFill"></span>
           <span class="again-text" id="againText">Wait a sec…</span>
@@ -743,17 +1021,17 @@
           <div class="v-step">
             <div class="v-icon">👆</div>
             <div class="v-head">1. FLIP</div>
-            <div class="v-sub">Watch the cartoon move!</div>
+            <div class="v-sub">Watch out for speedy zooms!</div>
           </div>
           <div class="v-step step-star">
             <div class="v-icon">⭐</div>
             <div class="v-head">2. STAR ZONE</div>
-            <div class="v-sub">Wait for the gold glow!</div>
+            <div class="v-sub">Catch the gold glow!</div>
           </div>
           <div class="v-step step-stop">
-            <div class="v-icon">🛑</div>
-            <div class="v-head">3. STOP!</div>
-            <div class="v-sub">Catch it &amp; win a sticker!</div>
+            <div class="v-icon">🎭</div>
+            <div class="v-head">3. WIN &amp; DARE</div>
+            <div class="v-sub">Beat rivals &amp; spin silly dares!</div>
           </div>
         </div>
 
@@ -774,9 +1052,9 @@
         </div>
 
         <div class="easy-row" id="diffSettingRow">
-          <span>Speed &amp; Star Zone:</span>
+          <span>Star Zone Size:</span>
           <div class="diff-seg" id="diffRow">
-            <button class="diff-chip active" data-diff="easy" type="button">Easy 🌟</button>
+            <button class="diff-chip active" data-diff="easy" type="button">Fun 🌟</button>
             <button class="diff-chip" data-diff="medium" type="button">Tricky ⚡</button>
           </div>
         </div>
@@ -790,10 +1068,22 @@
       <div class="modal-card" id="albumCard">
         <h2 class="modal-title" id="albumTitle">⭐ My Sticker Book (0/12)</h2>
         <div style="text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-top:-6px;">
-          Stop in the gold Star Zone to collect them all! Tap unlocked stickers!
+          Win rounds to collect all 12 stickers! Tap unlocked stickers for chimes!
         </div>
         <div class="sticker-grid" id="stickerGrid"></div>
         <button class="modal-cta" id="closeAlbumBtn" type="button">Back to Book 📖</button>
+      </div>
+    </div>
+
+    <!-- Solo Challenger Ladder Modal -->
+    <div class="overlay" id="rivalsOverlay">
+      <div class="modal-card" id="rivalsCard">
+        <h2 class="modal-title" id="rivalsTitle">🏆 Choose Your Challenger</h2>
+        <div style="text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-top:-6px;">
+          Beat each silly rival to win their Trophy Crown &amp; unlock the next!
+        </div>
+        <div class="rival-list" id="rivalList"></div>
+        <button class="modal-cta" id="closeRivalsBtn" type="button">Back to Book 📖</button>
       </div>
     </div>
   </div>
@@ -805,14 +1095,14 @@
     document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('touchstart', (e) => {
-      if (e.target.closest('input, a, .modal-card')) return;
+      if (e.target.closest('input, a, .modal-card, .result-card')) return;
       unlockAudio();
       if (e.touches.length > 1) e.preventDefault();
     }, { passive: false });
 
     let lastTouchEndAt = 0;
     document.addEventListener('touchend', (e) => {
-      if (e.target.closest('input, a, .modal-card')) return;
+      if (e.target.closest('input, a, .modal-card, .result-card')) return;
       const now = Date.now();
       if (now - lastTouchEndAt <= 400) e.preventDefault();
       lastTouchEndAt = now;
@@ -837,17 +1127,32 @@
     const p2ScoreEl = document.getElementById('p2Score');
     const cueBadge = document.getElementById('cueBadge');
     const statusLine = document.getElementById('statusLine');
+    const speechBubble = document.getElementById('speechBubble');
     const storyBar = document.getElementById('storyBar');
     const helpBtn = document.getElementById('helpBtn');
     const actionBtn = document.getElementById('actionBtn');
     const btnLabel = document.getElementById('btnLabel');
     const btnSub = document.getElementById('btnSub');
     const againWrap = document.getElementById('againWrap');
-    const dareBanner = document.getElementById('dareBanner');
     const againBtn = document.getElementById('againBtn');
     const cooldownFill = document.getElementById('cooldownFill');
     const againText = document.getElementById('againText');
 
+    // Prominent Winner + Dare Result Card elements
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resStickerBtn = document.getElementById('resStickerBtn');
+    const resHeadline = document.getElementById('resHeadline');
+    const resSub = document.getElementById('resSub');
+    const trophyBox = document.getElementById('trophyBox');
+    const trophyTitle = document.getElementById('trophyTitle');
+    const trophySub = document.getElementById('trophySub');
+    const dareBox = document.getElementById('dareBox');
+    const dareKicker = document.getElementById('dareKicker');
+    const dareText = document.getElementById('dareText');
+    const spinDareBtn = document.getElementById('spinDareBtn');
+    const dareDoneBtn = document.getElementById('dareDoneBtn');
+
+    // Modals
     const setupOverlay = document.getElementById('setupOverlay');
     const setupCard = document.getElementById('setupCard');
     const setupTitle = document.getElementById('setupTitle');
@@ -868,6 +1173,11 @@
     const albumTitle = document.getElementById('albumTitle');
     const stickerGrid = document.getElementById('stickerGrid');
     const closeAlbumBtn = document.getElementById('closeAlbumBtn');
+
+    const rivalsOverlay = document.getElementById('rivalsOverlay');
+    const rivalsCard = document.getElementById('rivalsCard');
+    const rivalList = document.getElementById('rivalList');
+    const closeRivalsBtn = document.getElementById('closeRivalsBtn');
 
     const AVATARS = ['🦄', '🐼', '🐱', '🦋', '🐰', '🐶', '🧚‍♀️', '🚀'];
 
@@ -937,20 +1247,133 @@
       { id: 'wand', emoji: '🪄', name: 'Magic Wand' }
     ];
 
-    const SILLY_DARES = [
-      'Do 3 giant bunny hops! 🐰',
-      'Make your funniest silly face! 🤪',
-      'Give the winner a superstar high-five! 🙌',
-      'Talk like a silly robot for 5 seconds! 🤖',
-      'Do a 3-second victory wiggle dance! 💃',
-      'Meow like a tiny kitten 3 times! 🐱',
-      'Spin around once & strike a superhero pose! 🦸‍♀️',
-      'Flap your arms like a butterfly! 🦋',
-      'Balance on one foot and count to 5! 🦩',
-      'Roar like a friendly baby dinosaur! 🦖'
+    // 5 Silly Solo Challengers (Single win beats & unlocks the next!)
+    const CHALLENGERS = [
+      {
+        id: 'panda',
+        name: 'Sleepy Panda',
+        emoji: '🐼',
+        desc: 'Gentle pace · Sometimes naps & overshoots!',
+        speedMult: 0.94,
+        zoneEasy: 6,
+        zoneTricky: 4,
+        zoomChance: 0.25,
+        catchChance: 0.28,
+        overshootChance: 0.42,
+        flipLines: ['*Yawn* Here I flip!', 'Slow & steady… maybe!', 'Watch out, bamboo flip!'],
+        stopLines: ['STOP! *Yawn*', 'Whoa, woke up in time!', 'Phew! Your turn!'],
+        oopsLine: 'Zzz… oops I napped past it! 😴',
+        winLine: 'Hehe! Sleepy Panda wins! 🐼'
+      },
+      {
+        id: 'puppy',
+        name: 'Bouncy Puppy',
+        emoji: '🐶',
+        desc: 'Playful hops · Sudden happy speed bursts!',
+        speedMult: 1.05,
+        zoneEasy: 5,
+        zoneTricky: 4,
+        zoomChance: 0.45,
+        catchChance: 0.42,
+        overshootChance: 0.30,
+        flipLines: ['Woof! Catch this!', 'Zoomies incoming! 🐾', 'Bet you can’t stop it!'],
+        stopLines: ['ARF! STOP!', 'Boop! Your flip!', 'Haha, so close!'],
+        oopsLine: 'Woof! Got too excited! 🤪',
+        winLine: 'Woof woof! Puppy takes the treat! 🦴'
+      },
+      {
+        id: 'fox',
+        name: 'Tricky Fox',
+        emoji: '🦊',
+        desc: 'Sneaky brakes · Leaves you right on the edge!',
+        speedMult: 1.12,
+        zoneEasy: 5,
+        zoneTricky: 3,
+        zoomChance: 0.60,
+        catchChance: 0.56,
+        overshootChance: 0.22,
+        flipLines: ['Sneaky flip time! 😏', 'Don’t blink now!', 'Ooh, getting tricky!'],
+        stopLines: ['STOP! Left you on the edge!', 'Hehe, good luck! 🦊', 'Just in time!'],
+        oopsLine: 'Gah! Too sneaky for my own tail! 🦊',
+        winLine: 'Outfoxed! Tricky Fox wins! 🦊'
+      },
+      {
+        id: 'robot',
+        name: 'Silly Robot',
+        emoji: '🤖',
+        desc: 'Glitchy speed · Fast-slow turbo surprises!',
+        speedMult: 1.18,
+        zoneEasy: 4,
+        zoneTricky: 3,
+        zoomChance: 0.78,
+        catchChance: 0.65,
+        overshootChance: 0.18,
+        flipLines: ['BEEP BOOP! TURBO FLIP!', 'Glitch mode active! ⚡', 'Computing speed… ZOOM!'],
+        stopLines: ['BZZT! STOP!', 'Calculating… SAFE!', 'Your turn, human! 🤖'],
+        oopsLine: 'ERROR 404! Brakes melted! 🤯',
+        winLine: 'BEEP! Robot Victory Dance! 🤖'
+      },
+      {
+        id: 'unicorn',
+        name: 'Turbo Unicorn',
+        emoji: '🦄',
+        desc: 'FINAL BOSS · Fast, sparkling & razor-sharp!',
+        speedMult: 1.26,
+        zoneEasy: 4,
+        zoneTricky: 3,
+        zoomChance: 0.90,
+        catchChance: 0.74,
+        overshootChance: 0.14,
+        flipLines: ['Rainbow Turbo Flip! 🌈', 'Catch my starlight! ✨', 'Max magic speed! 👑'],
+        stopLines: ['SPARKLE STOP! ✨', 'Try beating THAT! 🦄', 'Pure magic!'],
+        oopsLine: 'WHOA! Too much rainbow turbo! 🌈',
+        winLine: 'Turbo Unicorn keeps the Crown! 👑'
+      }
     ];
 
-    // Persistent player & sticker state (shared with pro.html)
+    // 38 Kid-Safe, High-Energy & Parent-Embarrassing Dares!
+    const SILLY_DARES = [
+      'Do 3 giant bunny hops right now! 🐰',
+      'Make your absolute funniest silly face for 5 seconds! 🤪',
+      'Give the winner a royal bow and say "Your Majesty!" 👑',
+      'Walk like a sideways crab for 5 steps! 🦀',
+      'Talk like a glitchy robot until the next round starts! 🤖',
+      'Sing "Twinkle Twinkle Little Star" in a super deep giant voice! 🎵',
+      'Speak like a tiny squeaky mouse for 10 seconds! 🐭',
+      'Do a 4-second goofy victory wiggle dance! 💃',
+      'Balance on one foot like a flamingo and count to 5! 🦩',
+      'Freeze like a funny statue while the winner tries to make you laugh! 🗿',
+      'Let the winner pick ANY animal for you to imitate! 🦁',
+      'Balance a pillow or cushion on your head for 5 seconds! 🛋️',
+      'Meow like a dramatic tiny kitten 3 times! 🐱',
+      'Spin around once and strike your best superhero pose! 🦸‍♀️',
+      'Flap your arms like a giant flapping chicken and cluck! 🐔',
+      'Roar like a friendly baby dinosaur! 🦖',
+      'Waddle across the spot like a happy penguin! 🐧',
+      'Give the winner a superstar double high-five! 🙌',
+      'Laugh like a silly cartoon villain ("Mwahahaha!")! 😈',
+      'Pretend you just bit into a giant super-sour lemon! 🍋',
+      'Move in ultra-slow-motion like a sleepy sloth for 5 seconds! 🦥',
+      'Do 3 frog jumps with a loud "RIBBIT!" on each jump! 🐸',
+      'Tiptoe around like a super sneaky cartoon ninja! 🥷',
+      'Try to touch your nose with your elbow for 3 seconds! 💪',
+      'Pretend the floor is hot lava for 5 seconds! 🌋',
+      'Act like a silly monkey looking for bananas! 🐒',
+      'Clap and cheer the winner’s name 3 times like a stadium crowd! 📣',
+      'Compliment the winner like an excited TV news reporter! 🎤',
+      'Copy whatever silly face the winner makes for 3 seconds! 😜',
+      'March in place like a wind-up toy soldier! 🥁',
+      'Pretend to swim the breaststroke through the air! 🏊',
+      'Moo like the world’s most dramatic opera cow! 🐮',
+      'Invent a funny nonsense word and say it 3 times fast! 🗣️',
+      'Place an invisible crown on the winner’s head with a fanfare! ✨',
+      'Hop backwards 3 tiny hops without giggling! 🦘',
+      'Do a dramatic movie-star bow and blow kisses to the room! 🌟',
+      'Make a fish face and bubble-bloop 3 times! 🐠',
+      'Let the winner pick the next story book AND give them a high-five! 📖'
+    ];
+
+    // Persistent player, sticker & trophy state (names shared with pro.html)
     let pNames = {
       1: (localStorage.getItem('riffle_p1_name') || '').trim() || 'Player 1',
       2: (localStorage.getItem('riffle_p2_name') || '').trim() || 'Player 2'
@@ -960,9 +1383,12 @@
       2: localStorage.getItem('riffle_p2_avatar') || '🐼'
     };
     let unlockedStickers = [];
+    let beatenRivals = [];
     try {
-      const saved = JSON.parse(localStorage.getItem('riffle_kids_stickers') || '[]');
-      if (Array.isArray(saved)) unlockedStickers = saved;
+      const savedSt = JSON.parse(localStorage.getItem('riffle_kids_stickers') || '[]');
+      if (Array.isArray(savedSt)) unlockedStickers = savedSt;
+      const savedTr = JSON.parse(localStorage.getItem('riffle_kids_trophies') || '[]');
+      if (Array.isArray(savedTr)) beatenRivals = savedTr;
     } catch (_) {}
 
     function displayP1Name() {
@@ -970,40 +1396,75 @@
       return pNames[1] || 'Player 1';
     }
     function displayPName(num) {
+      if (gameMode === 'solo' && num === 2) return currentRival().name;
       return num === 1 ? displayP1Name() : (pNames[2] || 'Player 2');
     }
 
-    // Game settings & state (Solo by default!)
-    let gameMode = 'solo';        // 'solo' | '2p'
-    let difficulty = 'easy';      // 'easy' | 'medium'
+    // Dare shuffle deck (never repeats until cycled!)
+    let dareDeck = [];
+    function drawFreshDare(exclude = '') {
+      if (dareDeck.length === 0) {
+        dareDeck = SILLY_DARES.slice();
+        for (let i = dareDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [dareDeck[i], dareDeck[j]] = [dareDeck[j], dareDeck[i]];
+        }
+      }
+      let next = dareDeck.pop();
+      if (next === exclude && dareDeck.length > 0) {
+        dareDeck.unshift(next);
+        next = dareDeck.pop();
+      }
+      return next;
+    }
+
+    // Game settings & state (Solo VS Challenger by default!)
+    let gameMode = 'solo';          // 'solo' | '2p'
+    let difficulty = 'easy';        // 'easy' | 'medium'
     let storyIdx = 0;
     let p2AskedThisSession = false;
-    let activeSetupScope = 'solo'; // 'solo' | 'p2-only' | '2p'
+    let activeSetupScope = 'solo';
+
+    // Solo Challenger progression
+    let currentRivalIdx = Math.min(CHALLENGERS.length - 1, beatenRivals.length);
+    function currentRival() { return CHALLENGERS[currentRivalIdx]; }
+    function highestUnlockedRivalIdx() { return Math.min(CHALLENGERS.length - 1, beatenRivals.length); }
 
     let scores = { 1: 0, 2: 0 };
-    let soloStars = 0;
-    let soloStreak = 0;
-    let soloStopsUsed = 0;
+    let soloWins = 0;
+    const SOLO_MAX_STOPS = 3;       // Capped stops in Solo: 2 safe brakes + 3rd is Final Shot!
+    let soloStopsLeft = SOLO_MAX_STOPS;
     let missStreak = 0;
 
-    let totalPages = 85;
-    let pagesLeft = 85;
-    let magicZonePages = 9;
+    // Book & physics state
+    const MIN_FLIP_MS = 350;        // Blocks 1-page micro-tapping in 2P
+    let totalPages = 82;
+    let pagesLeft = 82;
+    let baseZonePages = 5;
     let finalClingLeft = 0;
-    let flipper = 1;
-    let stopper = 1;
+    let flipper = 1;                // 1 = P1/You, 2 = P2/Challenger
+    let stopper = 2;
     let isFlipping = false;
-    let soloPauseLeft = 0;
+    let botTurnDelay = 0;
+    let botTargetPages = 40;
+    let botIntendsOvershoot = false;
     let gameOver = false;
-    let didWin = false;
+    let endReason = 'caught';       // 'caught' | 'overshoot' | 'short'
     let winner = 0;
     let loser = 0;
     let wonSticker = STICKERS[0];
     let isNewSticker = false;
+    let newlyUnlockedRival = null;
     let roundDare = '';
-    let roundStarsEarned = 3;
+    let dareCompleted = false;
 
-    // Layout & animation state
+    // Cheeky Speed Zooms (breaks mechanical predictability!)
+    let zoomMult = 1.0;
+    let zoomTarget = 1.0;
+    let zoomTimer = 0.6;
+    let zoomState = 'normal';       // 'normal' | 'zoom' | 'tease'
+
+    // Layout & animation timers
     let viewW = 360;
     let viewH = 260;
     let lastFrameTime = performance.now();
@@ -1014,8 +1475,9 @@
     let flipPhase = 0;
     let endClock = 0;
     let dealPop = 0;
-    let stickerBounce = 0;
     let roundEndedAt = 0;
+    let resultRevealTimer = null;
+    let speechTimer = null;
     let playAgainReady = false;
     let lastCueKey = '';
     let lastCoolStep = -1;
@@ -1136,24 +1598,25 @@
       applyAudioSession();
     });
 
-    // Playful sound effects
-    function playPaperFlip(ratioLeft, inMagic) {
+    // Sound Effects
+    function playPaperFlip(ratioLeft, inMagic, speedF = 1.0) {
       if (!audioCtx || !noiseBuffer) return;
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       const now = audioCtx.currentTime;
-      if (now - lastSoundAt < 0.032) return;
+      const minGap = Math.max(0.018, 0.030 / Math.max(0.7, speedF));
+      if (now - lastSoundAt < minGap) return;
       lastSoundAt = now;
 
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuffer;
       const bp = audioCtx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1400 + (1 - ratioLeft) * 1400 + (inMagic ? 500 : 0), now);
+      bp.frequency.setValueAtTime(1400 + (1 - ratioLeft) * 1500 + (inMagic ? 520 : 0) + (speedF - 1) * 450, now);
       bp.Q.setValueAtTime(1.5, now);
       const g = audioCtx.createGain();
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.09, now + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+      g.gain.linearRampToValueAtTime(0.095, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
       src.connect(bp);
       bp.connect(g);
       g.connect(audioCtx.destination);
@@ -1196,7 +1659,7 @@
       const now = audioCtx.currentTime;
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
       notes.forEach((f, idx) => {
-        const t = now + idx * 0.07;
+        const t = now + idx * 0.068;
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.type = 'triangle';
@@ -1215,27 +1678,123 @@
       if (!audioCtx) return;
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       const now = audioCtx.currentTime;
-
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(760, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.24);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.36);
-      osc.frequency.exponentialRampToValueAtTime(190, now + 0.50);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+      osc.frequency.exponentialRampToValueAtTime(430, now + 0.34);
+      osc.frequency.exponentialRampToValueAtTime(185, now + 0.48);
       g.gain.setValueAtTime(0.15, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
       osc.connect(g);
       g.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.54);
+      osc.stop(now + 0.52);
     }
 
     function playSparkleNote() {
       if (!audioCtx) return;
       const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
-      const f = scale[Math.floor(Math.random() * scale.length)];
-      playBubblePop(f);
+      playBubblePop(scale[Math.floor(Math.random() * scale.length)]);
+    }
+
+    function showSpeech(text, durationMs = 1550) {
+      clearTimeout(speechTimer);
+      speechBubble.textContent = text;
+      speechBubble.classList.add('show');
+      speechTimer = setTimeout(() => {
+        speechBubble.classList.remove('show');
+      }, durationMs);
+    }
+
+    function hideSpeech() {
+      clearTimeout(speechTimer);
+      speechBubble.classList.remove('show');
+    }
+
+    // Dynamic Stop Zone calculation (tighter + 2P rubber-band balance + rival difficulty)
+    function getActiveMagicZonePages() {
+      if (gameMode === 'solo') {
+        const rival = currentRival();
+        const base = difficulty === 'easy' ? rival.zoneEasy : rival.zoneTricky;
+        const help = missStreak >= 2 ? 1 : 0;
+        return Math.max(3, base + help);
+      }
+      // 2-Player: tighter zone + invisible rubber-band if someone leads by 2+
+      let zone = difficulty === 'easy' ? 6 : 4;
+      const lead = scores[stopper] - scores[flipper];
+      if (lead >= 4) zone -= 2;
+      else if (lead >= 2) zone -= 1;
+      else if (lead <= -2) zone += 1;
+      return Math.max(3, Math.min(8, zone));
+    }
+
+    function getActiveSpeedMult() {
+      if (gameMode === 'solo') {
+        const help = missStreak >= 2 ? 0.90 : 1.0;
+        return currentRival().speedMult * help;
+      }
+      const lead = scores[stopper] - scores[flipper];
+      if (lead >= 2) return 1.15;
+      if (lead <= -2) return 0.89;
+      return 1.0;
+    }
+
+    function isInMagicZone() {
+      return !gameOver && (pagesLeft <= getActiveMagicZonePages() || finalClingLeft > 0);
+    }
+
+    function pickNextZoom(progress) {
+      const chance = gameMode === 'solo' ? currentRival().zoomChance : 0.50;
+      const inLate = progress >= 0.58;
+      if (Math.random() < chance) {
+        if (Math.random() < (inLate ? 0.65 : 0.55)) {
+          zoomTarget = 1.32 + Math.random() * 0.28;
+          zoomState = 'zoom';
+          zoomTimer = 0.26 + Math.random() * 0.24;
+        } else {
+          zoomTarget = 0.66 + Math.random() * 0.16;
+          zoomState = 'tease';
+          zoomTimer = 0.28 + Math.random() * 0.25;
+        }
+      } else {
+        zoomTarget = 1.0;
+        zoomState = 'normal';
+        zoomTimer = 0.40 + Math.random() * 0.35;
+      }
+    }
+
+    function planBotStop() {
+      const rival = currentRival();
+      const zone = getActiveMagicZonePages();
+      botIntendsOvershoot = false;
+
+      // If plenty of pages left (> 34%), Challenger takes a fun mid-book slice and passes back!
+      if (pagesLeft > totalPages * 0.34) {
+        const sliceFrac = rival.id === 'fox'
+          ? (0.44 + Math.random() * 0.22)
+          : (0.28 + Math.random() * 0.26);
+        const minRemain = Math.max(zone + 7, Math.round(totalPages * 0.14));
+        const maxRemain = Math.max(minRemain + 4, pagesLeft - 12);
+        const target = Math.round(pagesLeft * (1 - sliceFrac));
+        botTargetPages = Math.max(minRemain, Math.min(maxRemain, target));
+        return;
+      }
+
+      // Endgame decision for the Challenger!
+      const roll = Math.random();
+      if (roll < rival.overshootChance) {
+        botIntendsOvershoot = true;
+        botTargetPages = -10; // Lets it fly past zero -> YOU WIN!
+      } else if (roll < rival.overshootChance + rival.catchChance) {
+        // Challenger aims right inside the Star Zone!
+        botTargetPages = Math.max(1, Math.floor(Math.random() * zone) + 1);
+      } else {
+        // Stops just outside the Star Zone, daring you to finish!
+        botTargetPages = Math.min(pagesLeft - 4, zone + 2 + Math.floor(Math.random() * 5));
+        if (botTargetPages <= zone) botTargetPages = Math.max(1, zone - 1);
+      }
     }
 
     function updateStickerCounter() {
@@ -1265,6 +1824,38 @@
       });
     }
 
+    function renderRivalsModal() {
+      rivalList.innerHTML = '';
+      const maxUnlocked = highestUnlockedRivalIdx();
+      CHALLENGERS.forEach((r, idx) => {
+        const unlocked = idx <= maxUnlocked;
+        const beaten = beatenRivals.includes(r.id);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'rival-row' + (idx === currentRivalIdx ? ' selected' : '') + (!unlocked ? ' locked' : '');
+        row.innerHTML = `
+          <div class="rival-left">
+            <div class="rival-emo">${unlocked ? r.emoji : '🔒'}</div>
+            <div>
+              <div class="rival-name">Lv ${idx + 1} · ${r.name}</div>
+              <div class="rival-desc">${unlocked ? r.desc : 'Beat previous rival to unlock!'}</div>
+            </div>
+          </div>
+          <div class="rival-badge">${beaten ? '🏆' : unlocked ? 'VS' : ''}</div>
+        `;
+        if (unlocked) {
+          row.addEventListener('click', () => {
+            unlockAudio();
+            playBubblePop(640);
+            currentRivalIdx = idx;
+            rivalsOverlay.classList.remove('open');
+            startNewBook(false, false);
+          });
+        }
+        rivalList.appendChild(row);
+      });
+    }
+
     function pickRewardSticker() {
       const locked = STICKERS.filter((s) => !unlockedStickers.includes(s.id));
       if (locked.length > 0) {
@@ -1280,8 +1871,10 @@
       };
     }
 
-    function isInMagicZone() {
-      return !gameOver && (pagesLeft <= magicZonePages || finalClingLeft > 0);
+    function renderStopDots(left) {
+      let s = '';
+      for (let i = 0; i < SOLO_MAX_STOPS; i++) s += i < left ? '●' : '○';
+      return s;
     }
 
     function updateCueBadge(force = false) {
@@ -1293,13 +1886,27 @@
       let cls = 'cue-badge';
 
       if (gameOver) {
-        key = didWin ? 'win' : 'oops';
-        txt = didWin ? `🎉 ${story.winLine}` : `😜 ${story.oopsLine}`;
-        cls = didWin ? 'cue-badge magic' : 'cue-badge warm';
+        key = `${winner}-${endReason}`;
+        if (endReason === 'caught') {
+          txt = `🎉 ${story.winLine}`;
+          cls = 'cue-badge magic';
+        } else if (endReason === 'short') {
+          txt = `😜 Out of stops! ${displayPName(winner)} wins!`;
+          cls = 'cue-badge warm';
+        } else {
+          txt = `😜 ${story.oopsLine}`;
+          cls = 'cue-badge warm';
+        }
       } else if (magic) {
         key = 'magic';
-        txt = '⭐ MAGIC STAR ZONE! STOP NOW! ⭐';
+        txt = (gameMode === 'solo' && stopper === 2)
+          ? `⭐ STAR ZONE! ${currentRival().emoji} WATCH OUT!`
+          : '⭐ MAGIC STAR ZONE! STOP NOW! ⭐';
         cls = 'cue-badge magic';
+      } else if (zoomState === 'zoom' && isFlipping) {
+        key = 'zoom';
+        txt = '⚡ CHEEKY ZOOM! HOLD ON!';
+        cls = 'cue-badge warm';
       } else if (ratio < 0.34) {
         key = 'close';
         txt = '👀 Getting super close!';
@@ -1315,7 +1922,71 @@
       cueBadge.className = cls;
       cueBadge.textContent = txt;
       stageBox.classList.toggle('stage-magic', magic);
-      stageBox.classList.toggle('stage-win', gameOver && didWin);
+      stageBox.classList.toggle('stage-win', gameOver && (gameMode === '2p' || winner === 1));
+    }
+
+    function populateResultCard() {
+      const rival = currentRival();
+      const winName = displayPName(winner);
+      const loseName = displayPName(loser);
+
+      dareBox.classList.remove('done');
+      dareDoneBtn.textContent = '✅ Dare Done!';
+      dareCompleted = false;
+
+      if (gameMode === '2p') {
+        trophyBox.style.display = 'none';
+        dareBox.style.display = 'flex';
+
+        resStickerBtn.textContent = endReason === 'caught' ? wonSticker.emoji : pAvatars[winner];
+        resHeadline.textContent = `👑 ${winName} Wins!`;
+        resSub.textContent = endReason === 'caught'
+          ? (isNewSticker ? `Caught Star Zone! New ${wonSticker.name} ✨` : `Caught the Magic Star Zone! ⭐`)
+          : `${loseName} zoomed right past! 🤪`;
+
+        dareKicker.textContent = `🎭 ${loseName.toUpperCase()}'S DARE!`;
+        dareText.textContent = roundDare;
+      } else {
+        // Solo VS Challenger
+        if (winner === 1) {
+          resStickerBtn.textContent = wonSticker.emoji;
+          resHeadline.textContent = `👑 ${displayP1Name()} Beat ${rival.name}!`;
+          resSub.textContent = endReason === 'caught'
+            ? (isNewSticker ? `Star Zone Catch · New ${wonSticker.name}! ✨` : `Awesome Star Zone Catch! ⭐`)
+            : `${rival.name} zoomed past! 🤪`;
+
+          trophyBox.style.display = 'flex';
+          if (newlyUnlockedRival) {
+            trophyTitle.textContent = `🏆 ${rival.emoji} Crown Won! New Rival Unlocked!`;
+            trophySub.textContent = `Up Next: ${newlyUnlockedRival.emoji} ${newlyUnlockedRival.name}`;
+          } else if (beatenRivals.length >= CHALLENGERS.length) {
+            trophyTitle.textContent = `👑 GRAND CHAMPION (${beatenRivals.length}/${CHALLENGERS.length} Crowns!)`;
+            trophySub.textContent = `Tap ${wonSticker.emoji} for sparkles or rematch any rival!`;
+          } else {
+            trophyTitle.textContent = `🏆 ${rival.emoji} ${rival.name} Defeated!`;
+            trophySub.textContent = `Tap ${wonSticker.emoji} for magic sparkles!`;
+          }
+
+          // Fun optional Victory Move dare even on Solo win!
+          dareBox.style.display = 'flex';
+          dareKicker.textContent = `🎉 WINNER'S CELEBRATION MOVE!`;
+          dareText.textContent = roundDare;
+        } else {
+          trophyBox.style.display = 'none';
+          dareBox.style.display = 'flex';
+
+          resStickerBtn.textContent = rival.emoji;
+          resHeadline.textContent = `${rival.emoji} ${rival.name} Wins!`;
+          resSub.textContent = endReason === 'short'
+            ? `Out of stops! ${rival.name} giggled! 😜`
+            : endReason === 'caught'
+            ? `${rival.name} sniped the Star Zone! ⚡`
+            : `Whoops! You zoomed past! 🤪`;
+
+          dareKicker.textContent = `🎭 ${rival.name.toUpperCase()} DARES YOU!`;
+          dareText.textContent = roundDare;
+        }
+      }
     }
 
     function syncUI() {
@@ -1327,57 +1998,72 @@
       });
 
       if (gameMode === 'solo') {
+        const rival = currentRival();
         const myName = displayP1Name();
+        const isFinalShot = soloStopsLeft === 1 && !gameOver;
+
         p1AvatarEl.textContent = pAvatars[1];
         p1NameEl.textContent = myName;
-        p1ScoreEl.textContent = soloStars;
+        p1ScoreEl.textContent = soloWins;
 
-        p2AvatarEl.textContent = '🔥';
-        p2NameEl.textContent = 'Streak';
-        p2ScoreEl.textContent = soloStreak;
+        p2AvatarEl.textContent = rival.emoji;
+        p2NameEl.textContent = rival.name;
+        p2ScoreEl.textContent = `🏆${beatenRivals.length}`;
 
         p1Card.className = 'p-card p1';
-        p2Card.className = 'p-card p2 solo-star';
+        p2Card.className = 'p-card p2 solo-rival';
 
         if (gameOver) {
-          p1Card.classList.add(didWin ? 'won' : 'acting');
-          p1RoleEl.textContent = didWin ? 'Superstar! ⭐' : 'Hehe! Try again!';
-          p2RoleEl.textContent = `Stickers ${unlockedStickers.length}/12`;
-          statusLine.textContent = didWin
-            ? (isNewSticker ? `NEW STICKER: ${wonSticker.emoji} ${wonSticker.name}!` : `Awesome catch, ${myName}!`)
-            : `Whoopsie! It zoomed past! 😜`;
-          dareBanner.textContent = didWin
-            ? `✨ Tap the ${wonSticker.emoji} sticker on the page for rainbow magic!`
-            : `💫 Almost had it! Tap Play Again to catch the Star Zone!`;
+          p1Card.classList.toggle('won', winner === 1);
+          p2Card.classList.toggle('won', winner === 2);
+          p1RoleEl.textContent = winner === 1 ? 'Winner! 👑' : 'Silly Dare! 😜';
+          p2RoleEl.textContent = winner === 2 ? 'Cheeky Win!' : 'Dizzy! 💫';
+          statusLine.textContent = winner === 1
+            ? `🎉 ${myName} beat ${rival.name}!`
+            : `😜 ${rival.name} won this round!`;
           actionBtn.style.display = 'none';
           actionBtn.classList.remove('hidden-pause');
           againWrap.style.display = 'flex';
         } else {
-          p1Card.classList.add('acting');
-          p2RoleEl.textContent = `Stickers ${unlockedStickers.length}/12`;
+          const yourTurn = (isFlipping && stopper === 1) || (!isFlipping && flipper === 1 && botTurnDelay <= 0);
+          p1Card.classList.toggle('acting', yourTurn);
+          p2Card.classList.toggle('acting', !yourTurn);
+          if (isFinalShot) p1Card.classList.add('final-shot');
+
+          p1RoleEl.textContent = isFinalShot
+            ? `🔥 FINAL SHOT (${renderStopDots(soloStopsLeft)})`
+            : `Stops ${renderStopDots(soloStopsLeft)}`;
+          p2RoleEl.textContent = `Lv ${currentRivalIdx + 1} · Tap for Rivals`;
+
           againWrap.style.display = 'none';
           actionBtn.style.display = 'flex';
 
-          if (isFlipping) {
-            p1RoleEl.textContent = isInMagicZone() ? 'STOP NOW! ⭐' : 'Watch closely!';
+          if (isFlipping && stopper === 1) {
             statusLine.textContent = isInMagicZone()
               ? `⭐ TAP STOP NOW! ⭐`
-              : `Wait for the gold Star Zone!`;
+              : isFinalShot
+              ? `🔥 Last Stop — catch the Star Zone!`
+              : `${rival.emoji} ${rival.name} is flipping — STOP!`;
             actionBtn.className = 'big-btn btn-stop';
-            btnLabel.textContent = 'STOP! 🛑';
-            btnSub.textContent = micEnabled ? 'Tap, Space, or shout "STOP!"' : 'Catch the gold Star Zone!';
-          } else if (soloPauseLeft > 0) {
-            p1RoleEl.textContent = 'Get ready…';
-            statusLine.textContent = `Almost there! Flipping again…`;
+            btnLabel.textContent = isFinalShot ? 'FINAL STOP! 🔥' : 'STOP! 🛑';
+            btnSub.textContent = isFinalShot
+              ? 'Must land in the gold Star Zone to win!'
+              : micEnabled ? 'Tap, Space, or shout "STOP!"' : 'Catch the gold Star Zone!';
+          } else if (isFlipping && stopper === 2) {
+            statusLine.textContent = `${rival.emoji} ${rival.name} is about to yell STOP!`;
+            actionBtn.className = 'big-btn btn-wait';
+            btnLabel.textContent = `${rival.emoji} WATCHING…`;
+            btnSub.textContent = `Will ${rival.name} stop in time?`;
+          } else if (botTurnDelay > 0) {
+            statusLine.textContent = `${rival.emoji} ${rival.name} is getting ready to flip…`;
             actionBtn.className = 'big-btn btn-stop hidden-pause';
           } else {
-            p1RoleEl.textContent = 'Tap to Play!';
-            statusLine.textContent = myName === 'You'
-              ? `Ready? Start the flipbook!`
-              : `Ready, ${myName}? Start the flipbook!`;
+            statusLine.textContent = pagesLeft === totalPages
+              ? `${myName} vs ${rival.emoji} ${rival.name}!`
+              : `Your turn! Flip it for ${rival.name}!`;
             actionBtn.className = 'big-btn btn-flip';
-            btnLabel.textContent = 'START! ✨';
-            btnSub.textContent = 'Tap or press Space — stop in the gold zone!';
+            btnLabel.textContent = 'FLIP! ✨';
+            btnSub.textContent = `Flip pages — ${rival.name} tries to stop!`;
           }
         }
       } else {
@@ -1399,10 +2085,9 @@
           p1RoleEl.textContent = winner === 1 ? 'Winner! 👑' : 'Silly Dare! 😜';
           p2RoleEl.textContent = winner === 2 ? 'Winner! 👑' : 'Silly Dare! 😜';
 
-          statusLine.textContent = didWin
+          statusLine.textContent = endReason === 'caught'
             ? `🎉 ${pAvatars[winner]} ${displayPName(winner)} Caught It! 🎉`
-            : `😜 Whoops! ${displayPName(loser)} missed — ${displayPName(winner)} wins!`;
-          dareBanner.textContent = `🎭 ${displayPName(loser)}'s Dare: ${roundDare}`;
+            : `👑 ${displayPName(winner)} Wins! (${displayPName(loser)} overshot!)`;
 
           actionBtn.style.display = 'none';
           actionBtn.classList.remove('hidden-pause');
@@ -1444,20 +2129,20 @@
     function spawnLeaf(inMagic) {
       leaves.push({
         t: 0,
-        speed: 3.1 + Math.random() * 0.9,
+        speed: 3.2 + Math.random() * 1.0,
         curl: 0.9 + Math.random() * 0.35,
         magic: inMagic
       });
       if (leaves.length > 10) leaves.shift();
     }
 
-    function burstRainbowConfetti(cx, cy, count = 48) {
+    function burstRainbowConfetti(cx, cy, count = 52) {
       const colors = ['#ff5d9e', '#ffbe2e', '#38a8ff', '#2ec98b', '#9d7bff', '#ff8c42'];
       for (let i = 0; i < count; i++) {
-        const ang = -Math.PI * 0.95 + Math.random() * Math.PI * 0.9;
-        const spd = 110 + Math.random() * 230;
+        const ang = -Math.PI * 0.96 + Math.random() * Math.PI * 0.92;
+        const spd = 115 + Math.random() * 240;
         confetti.push({
-          x: cx + (Math.random() - 0.5) * 70,
+          x: cx + (Math.random() - 0.5) * 80,
           y: cy + (Math.random() - 0.5) * 30,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd - 60,
@@ -1467,10 +2152,10 @@
           color: colors[i % colors.length],
           shape: i % 3 === 0 ? 'circle' : 'rect',
           life: 1,
-          decay: 0.38 + Math.random() * 0.25
+          decay: 0.36 + Math.random() * 0.24
         });
       }
-      if (confetti.length > 130) confetti.splice(0, confetti.length - 130);
+      if (confetti.length > 140) confetti.splice(0, confetti.length - 140);
     }
 
     function spawnSparkle(x, y) {
@@ -1494,22 +2179,33 @@
         unlockAudio();
         playBubblePop(540);
       }
+      clearTimeout(resultRevealTimer);
+      resultOverlay.classList.remove('open');
+      hideSpeech();
+
       if (rotateStory) {
         storyIdx = (storyIdx + 1) % STORIES.length;
+        // In Solo, automatically advance to the newly unlocked next rival!
+        if (gameMode === 'solo' && newlyUnlockedRival) {
+          const nextIdx = CHALLENGERS.findIndex((r) => r.id === newlyUnlockedRival.id);
+          if (nextIdx >= 0) currentRivalIdx = nextIdx;
+        }
       }
+      newlyUnlockedRival = null;
 
       totalPages = difficulty === 'easy'
-        ? 68 + Math.floor(Math.random() * 24)
-        : 85 + Math.floor(Math.random() * 35);
+        ? 74 + Math.floor(Math.random() * 24)
+        : 88 + Math.floor(Math.random() * 34);
       pagesLeft = totalPages;
+      baseZonePages = getActiveMagicZonePages();
 
-      // Generous Star Zone on round 1, gently tightens as Solo streak climbs, plus quiet assist after 2 misses
-      const baseZone = difficulty === 'easy' ? 10 : 6;
-      const streakTighten = gameMode === 'solo' ? Math.min(3, Math.floor(soloStreak / 3)) : 0;
-      magicZonePages = Math.max(4, baseZone - streakTighten + (missStreak >= 2 ? 3 : 0));
       finalClingLeft = 0;
-      soloStopsUsed = 0;
-      soloPauseLeft = 0;
+      soloStopsLeft = SOLO_MAX_STOPS;
+      botTurnDelay = 0;
+      zoomMult = 1.0;
+      zoomTarget = 1.0;
+      zoomState = 'normal';
+      zoomTimer = 0.55;
 
       if (gameMode === '2p') {
         if (winner === 1 || winner === 2) {
@@ -1520,18 +2216,18 @@
           stopper = 2;
         }
       } else {
+        // Solo VS Challenger: You open the flip, Challenger reacts!
         flipper = 1;
-        stopper = 1;
+        stopper = 2;
       }
 
       isFlipping = false;
       gameOver = false;
-      didWin = false;
+      endReason = 'caught';
       playAgainReady = false;
       endClock = 0;
       pageAccumulator = 0;
       dealPop = withPop ? 1 : 0;
-      stickerBounce = 0;
       lastCoolStep = -1;
       leaves.length = 0;
 
@@ -1543,99 +2239,155 @@
       syncUI();
     }
 
-    function startFlip(fromAuto = false) {
+    function startFlip(fromBot = false) {
       if (gameOver || isFlipping) return;
       const p = unlockAudio();
       isFlipping = true;
-      soloPauseLeft = 0;
+      botTurnDelay = 0;
       flipStartTime = performance.now();
       lastActionTime = flipStartTime;
+      pickNextZoom(1 - pagesLeft / totalPages);
+
+      if (gameMode === 'solo' && stopper === 2) {
+        planBotStop();
+      } else if (fromBot && gameMode === 'solo') {
+        const r = currentRival();
+        const line = r.flipLines[Math.floor(Math.random() * r.flipLines.length)];
+        showSpeech(`${r.emoji} "${line}"`, 1350);
+      }
 
       spawnLeaf(isInMagicZone());
-      playPaperFlip(pagesLeft / totalPages, isInMagicZone());
-      if (!fromAuto && p && typeof p.then === 'function') {
+      playPaperFlip(pagesLeft / totalPages, isInMagicZone(), zoomMult);
+      if (!fromBot && p && typeof p.then === 'function') {
         p.then(() => {
           if (isFlipping && !gameOver) {
             lastSoundAt = 0;
-            playPaperFlip(pagesLeft / totalPages, isInMagicZone());
+            playPaperFlip(pagesLeft / totalPages, isInMagicZone(), zoomMult);
           }
         });
       }
       syncUI();
     }
 
-    function finishRound(caught, winP) {
+    function finishRound(reason, winP) {
       gameOver = true;
       isFlipping = false;
-      soloPauseLeft = 0;
+      botTurnDelay = 0;
       finalClingLeft = 0;
-      didWin = caught;
+      endReason = reason; // 'caught' | 'overshoot' | 'short'
       winner = winP;
       loser = winP === 1 ? 2 : 1;
       endClock = 0;
       roundEndedAt = performance.now();
       playAgainReady = false;
       lastCoolStep = -1;
+      newlyUnlockedRival = null;
 
-      roundDare = SILLY_DARES[Math.floor(Math.random() * SILLY_DARES.length)];
+      roundDare = drawFreshDare(roundDare);
 
-      if (caught) {
-        missStreak = 0;
-        const reward = pickRewardSticker();
-        wonSticker = reward.sticker;
-        isNewSticker = reward.isNew;
-        stickerBounce = 1;
+      if (gameMode === 'solo') {
+        const rival = currentRival();
+        if (winP === 1) {
+          missStreak = 0;
+          soloWins += 1;
+          const reward = pickRewardSticker();
+          wonSticker = reward.sticker;
+          isNewSticker = reward.isNew;
 
-        if (gameMode === 'solo') {
-          roundStarsEarned = soloStopsUsed <= 2 ? 3 : soloStopsUsed <= 4 ? 2 : 1;
-          soloStars += roundStarsEarned;
-          soloStreak += 1;
+          if (!beatenRivals.includes(rival.id)) {
+            beatenRivals.push(rival.id);
+            try { localStorage.setItem('riffle_kids_trophies', JSON.stringify(beatenRivals)); } catch (_) {}
+            if (currentRivalIdx + 1 < CHALLENGERS.length) {
+              newlyUnlockedRival = CHALLENGERS[currentRivalIdx + 1];
+            }
+          }
+          if (reason === 'overshoot') {
+            showSpeech(`${rival.emoji} "${rival.oopsLine}"`, 2000);
+          }
+          playHappyWin();
+          burstRainbowConfetti(viewW * 0.5, viewH * 0.42, 62);
+          if (navigator.vibrate) navigator.vibrate([16, 28, 36]);
         } else {
-          scores[winP] += 1;
+          missStreak += 1;
+          showSpeech(`${rival.emoji} "${rival.winLine}"`, 2000);
+          playFunnyBoing();
+          if (navigator.vibrate) navigator.vibrate(25);
         }
-
-        playHappyWin();
-        burstRainbowConfetti(viewW * 0.52, viewH * 0.44, 58);
-        if (navigator.vibrate) navigator.vibrate([16, 28, 36]);
       } else {
-        missStreak += 1;
-        if (gameMode === 'solo') {
-          soloStreak = 0;
+        // 2-Player Mode: ALWAYS celebrate the winner!
+        scores[winP] += 1;
+        if (reason === 'caught') {
+          const reward = pickRewardSticker();
+          wonSticker = reward.sticker;
+          isNewSticker = reward.isNew;
+          playHappyWin();
         } else {
-          scores[winP] += 1;
+          playFunnyBoing();
+          setTimeout(() => playHappyWin(), 280);
         }
-        playFunnyBoing();
-        if (navigator.vibrate) navigator.vibrate(25);
+        burstRainbowConfetti(viewW * 0.5, viewH * 0.42, 60);
+        if (navigator.vibrate) navigator.vibrate([16, 26, 36]);
       }
+
+      populateResultCard();
+
+      // Let the runaway butterfly/carrot zoom briefly before popping the prominent Winner + Dare Card
+      clearTimeout(resultRevealTimer);
+      const revealDelay = reason === 'overshoot' ? 520 : 280;
+      resultRevealTimer = setTimeout(() => {
+        if (gameOver) resultOverlay.classList.add('open');
+      }, revealDelay);
 
       againBtn.disabled = true;
       againBtn.classList.remove('ready');
       cooldownFill.style.width = '0%';
-      againText.textContent = caught ? 'Yay! ✨' : 'Hehe! 😜';
+      againText.textContent = 'Wait a sec…';
       syncUI();
     }
 
     function triggerStop(source = 'tap') {
       const now = performance.now();
       if (!isFlipping || gameOver) return;
-      if (now - lastActionTime < 75) return;
-      if (source === 'voice' && now - flipStartTime < 260) return;
+      if (source !== 'bot') {
+        if (gameMode === 'solo' && stopper === 2) return; // Can't tap during Challenger's stop turn
+        if (now - lastActionTime < 75) return;
+        const minHold = gameMode === '2p' ? MIN_FLIP_MS : 240;
+        if (now - flipStartTime < minHold) return;
+        if (source === 'voice' && now - flipStartTime < 260) return;
+      }
 
       lastActionTime = now;
       isFlipping = false;
-      if (gameMode === 'solo') soloStopsUsed += 1;
 
-      if (pagesLeft <= magicZonePages || finalClingLeft > 0) {
+      const zone = getActiveMagicZonePages();
+      if (pagesLeft <= zone || finalClingLeft > 0) {
         pagesLeft = 0;
-        finishRound(true, stopper);
+        finishRound('caught', stopper);
         return;
       }
 
-      playBubblePop(560);
-      if (navigator.vibrate) navigator.vibrate(12);
+      // Stopped cleanly outside the Star Zone
+      playBubblePop(source === 'bot' ? 620 : 540);
+      if (navigator.vibrate && source !== 'bot') navigator.vibrate(12);
 
       if (gameMode === 'solo') {
-        soloPauseLeft = 0.88;
+        if (stopper === 1) {
+          soloStopsLeft -= 1;
+          if (soloStopsLeft <= 0) {
+            // Capped stops: Final Shot missed the Star Zone!
+            finishRound('short', 2);
+            return;
+          }
+          flipper = 1;
+          stopper = 2;
+        } else {
+          const r = currentRival();
+          const line = r.stopLines[Math.floor(Math.random() * r.stopLines.length)];
+          showSpeech(`${r.emoji} "${line}"`, 1200);
+          flipper = 2;
+          stopper = 1;
+          botTurnDelay = 0.85;
+        }
       } else {
         const prev = flipper;
         flipper = stopper;
@@ -1646,12 +2398,15 @@
 
     function handlePrimaryAction() {
       if (gameOver) return;
-      if (isFlipping) {
-        triggerStop('tap');
-      } else if (gameMode === 'solo' && soloPauseLeft > 0) {
-        return;
+      if (gameMode === 'solo') {
+        if (isFlipping && stopper === 1) {
+          triggerStop('tap');
+        } else if (!isFlipping && flipper === 1 && botTurnDelay <= 0) {
+          startFlip(false);
+        }
       } else {
-        startFlip(false);
+        if (isFlipping) triggerStop('tap');
+        else startFlip(false);
       }
     }
 
@@ -1776,25 +2531,40 @@
         ctx.fillText('🐱', heroX - 18, shipY + 14);
       }
 
+      // Speed zoom lines when cheeky burst hits!
+      if (isFlipping && zoomState === 'zoom') {
+        ctx.strokeStyle = 'rgba(255, 93, 158, 0.35)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const ly = y + 32 + i * 36;
+          ctx.beginPath();
+          ctx.moveTo(x + 14, ly);
+          ctx.lineTo(x + 48, ly);
+          ctx.stroke();
+        }
+      }
+
       if (inMagic) {
         const pulse = 0.55 + Math.abs(Math.sin(clockSec * 12)) * 0.45;
         ctx.strokeStyle = `rgba(255, 190, 46, ${pulse})`;
         ctx.lineWidth = 4;
         ctx.strokeRect(x + 5, y + 5, w - 10, h - 10);
 
-        ctx.fillStyle = 'rgba(255, 93, 158, 0.92)';
-        ctx.beginPath();
-        ctx.roundRect(x + w * 0.5 - 58, y + 10, 116, 24, 999);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 11px -apple-system, sans-serif';
-        ctx.fillText('⭐ STOP NOW! ⭐', x + w * 0.5, y + 22);
+        if (!(gameMode === 'solo' && stopper === 2)) {
+          ctx.fillStyle = 'rgba(255, 93, 158, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(x + w * 0.5 - 58, y + 10, 116, 24, 999);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 11px -apple-system, sans-serif';
+          ctx.fillText('⭐ STOP NOW! ⭐', x + w * 0.5, y + 22);
+        }
       }
 
       ctx.restore();
     }
 
-    function drawEndPage(foldX, topY, openPageW, bookH, botY, story) {
+    function drawEndBackground(foldX, topY, openPageW, bookH, botY, story) {
       const cx = foldX + openPageW / 2;
       const cy = topY + bookH * 0.5;
 
@@ -1803,106 +2573,24 @@
       ctx.roundRect(foldX, topY, openPageW, bookH, [2, 12, 12, 2]);
       ctx.clip();
 
-      if (didWin) {
-        const bg = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
-        bg.addColorStop(0, '#fff7d6');
-        bg.addColorStop(0.5, '#ffffff');
-        bg.addColorStop(1, '#ffe8f4');
-        ctx.fillStyle = bg;
-        ctx.fillRect(foldX, topY, openPageW, bookH);
+      const bg = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
+      bg.addColorStop(0, '#fff7d6');
+      bg.addColorStop(0.5, '#ffffff');
+      bg.addColorStop(1, '#ffe8f4');
+      ctx.fillStyle = bg;
+      ctx.fillRect(foldX, topY, openPageW, bookH);
 
-        ctx.strokeStyle = '#ffbe2e';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(foldX + 8, topY + 8, openPageW - 16, bookH - 16);
-
-        ctx.save();
-        ctx.translate(cx, cy - 6);
-        ctx.rotate(clockSec * 0.7);
-        for (let i = 0; i < 8; i++) {
-          ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 190, 46, 0.14)' : 'rgba(255, 93, 158, 0.08)';
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(-14, -120);
-          ctx.lineTo(14, -120);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-
-        const bounce = 1 + Math.sin(clockSec * 5) * 0.06 + stickerBounce * 0.25;
-        ctx.save();
-        ctx.translate(cx, cy - 10);
-        ctx.scale(bounce, bounce);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '56px sans-serif';
-        ctx.fillText(wonSticker.emoji, 0, 0);
-        ctx.restore();
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = '#ff4f93';
-        ctx.font = '900 11px -apple-system, sans-serif';
-        ctx.fillText(
-          isNewSticker ? `✨ NEW STICKER UNLOCKED! ✨` : `⭐ ${wonSticker.name.toUpperCase()} STICKER! ⭐`,
-          cx,
-          topY + 28
-        );
-
-        ctx.fillStyle = '#352842';
-        ctx.font = '900 17px -apple-system, sans-serif';
-        ctx.fillText(
-          gameMode === 'solo'
-            ? `${'⭐'.repeat(roundStarsEarned)} Awesome${displayP1Name() === 'You' ? '!' : ', ' + displayP1Name() + '!'}`
-            : `👑 ${displayPName(winner)} Wins!`,
-          cx,
-          botY - 30
-        );
-
-        ctx.fillStyle = '#8b68ff';
-        ctx.font = '800 10.5px -apple-system, sans-serif';
-        ctx.fillText('Tap sticker for sparkles! ✨', cx, botY - 14);
-      } else {
-        const bg = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
-        bg.addColorStop(0, '#fff0f5');
-        bg.addColorStop(1, '#eef5ff');
-        ctx.fillStyle = bg;
-        ctx.fillRect(foldX, topY, openPageW, bookH);
-
-        ctx.strokeStyle = '#ff8bb8';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 5]);
-        ctx.strokeRect(foldX + 9, topY + 9, openPageW - 18, bookH - 18);
-        ctx.setLineDash([]);
-
-        const wiggle = Math.sin(clockSec * 10) * 0.12;
-        ctx.save();
-        ctx.translate(cx, cy - 12);
-        ctx.rotate(wiggle);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '50px sans-serif';
-        ctx.fillText('🤪', 0, 0);
-        ctx.restore();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#d63578';
-        ctx.font = '900 14px -apple-system, sans-serif';
-        ctx.fillText('WHOOPS! ZOOMED PAST!', cx, topY + 30);
-
-        ctx.fillStyle = '#352842';
-        ctx.font = '800 13px -apple-system, sans-serif';
-        ctx.fillText(story.oopsLine, cx, botY - 22);
-      }
-
+      ctx.strokeStyle = '#ffbe2e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(foldX + 8, topY + 8, openPageW - 16, bookH - 16);
       ctx.restore();
 
-      if (!didWin && endClock < 0.85) {
+      // Funny flying runaway prize on overshoot!
+      if (endReason === 'overshoot' && endClock < 0.85) {
         const p = endClock / 0.85;
         const flyEmoji = story.id === 'puppy' ? '🦋' : story.id === 'bunny' ? '🥕' : story.id === 'unicorn' ? '🌈' : '🚀';
-        const fx = foldX + openPageW * 0.6 + p * (viewW * 0.65);
-        const fy = cy - Math.sin(p * Math.PI) * 70 - p * 30;
+        const fx = foldX + openPageW * 0.55 + p * (viewW * 0.65);
+        const fy = cy - Math.sin(p * Math.PI) * 70 - p * 28;
         ctx.save();
         ctx.globalAlpha = 1 - p * 0.85;
         ctx.translate(fx, fy);
@@ -1946,10 +2634,9 @@
 
       if (gameOver) endClock += dt;
       if (dealPop > 0.01) dealPop = Math.max(0, dealPop - dt * 3.5);
-      if (stickerBounce > 0.01) stickerBounce = Math.max(0, stickerBounce - dt * 4);
 
       const story = STORIES[storyIdx];
-      const ratio = gameOver ? 0 : Math.max(0, pagesLeft / totalPages);
+      const ratio = gameOver && endReason !== 'short' ? 0 : Math.max(0, pagesLeft / totalPages);
       const progress = 1 - ratio;
       const inMagic = isInMagicZone();
 
@@ -1967,16 +2654,16 @@
       const topY = (viewH - bookH) / 2 - 18 + bounceY + dealOffset;
       const botY = topY + bookH;
 
-      const stackW = gameOver
+      const stackW = (gameOver && endReason !== 'short')
         ? 0
         : finalClingLeft > 0
-        ? 4
-        : Math.max(4, maxStackW * Math.pow(ratio, 0.78));
+        ? 3.5
+        : Math.max(3.5, maxStackW * Math.pow(ratio, 0.78));
       const foldX = coverX + stackW;
       const openPageW = totalCoverW - stackW;
 
-      if (gameOver && didWin && Math.random() < dt * 9) {
-        spawnSparkle(foldX + Math.random() * openPageW, topY + Math.random() * bookH);
+      if (gameOver && (gameMode === '2p' || winner === 1) && Math.random() < dt * 8) {
+        spawnSparkle(coverX + Math.random() * totalCoverW, topY + Math.random() * bookH);
       }
 
       ctx.fillStyle = 'rgba(114, 83, 166, 0.16)';
@@ -2015,7 +2702,7 @@
       }
 
       if (gameOver) {
-        drawEndPage(foldX, topY, openPageW, bookH, botY, story);
+        drawEndBackground(foldX, topY, openPageW, bookH, botY, story);
       } else {
         drawStoryScene(foldX, topY, openPageW, bookH, progress, inMagic, story);
       }
@@ -2050,10 +2737,11 @@
 
       drawFriendlyHand(coverX - pad + 2, topY, botY);
 
-      // Clear Visual Rainbow Track + Glowing ⭐ STAR ZONE Target underneath the book
+      // Tighter Rainbow Track + Glowing ⭐ STAR ZONE Target
       const trackY = botY + 26;
       const trackH = 12;
-      const magicFrac = Math.min(0.24, Math.max(0.11, magicZonePages / totalPages));
+      const activeZone = getActiveMagicZonePages();
+      const magicFrac = Math.min(0.16, Math.max(0.055, activeZone / totalPages));
       const starZoneX = coverX + totalCoverW * (1 - magicFrac);
       const starZoneW = totalCoverW * magicFrac;
 
@@ -2074,7 +2762,7 @@
       ctx.fill();
 
       ctx.save();
-      ctx.fillStyle = inMagic ? 'rgba(255, 190, 46, 0.92)' : 'rgba(255, 190, 46, 0.48)';
+      ctx.fillStyle = inMagic ? 'rgba(255, 190, 46, 0.95)' : 'rgba(255, 190, 46, 0.50)';
       ctx.strokeStyle = '#ff9f1c';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2099,7 +2787,7 @@
 
       ctx.textAlign = 'right';
       ctx.fillStyle = inMagic ? '#d63578' : '#b86c00';
-      ctx.fillText(inMagic ? '⭐ TAP STOP HERE! ⭐' : '⭐ STOP ZONE', coverX + totalCoverW, trackY + 27);
+      ctx.fillText(inMagic ? '⭐ TAP STOP! ⭐' : '⭐ STOP ZONE', coverX + totalCoverW, trackY + 27);
 
       for (let i = sparkles.length - 1; i >= 0; i--) {
         const s = sparkles[i];
@@ -2155,6 +2843,7 @@
       lastFrameTime = now;
       clockSec += dt;
 
+      // Protected Play Again unlock (~0.95s)
       if (gameOver && !playAgainReady) {
         const elapsed = now - roundEndedAt;
         const pct = Math.min(100, Math.round((elapsed / 950) * 100));
@@ -2166,54 +2855,71 @@
           playAgainReady = true;
           againBtn.disabled = false;
           againBtn.classList.add('ready');
-          againText.textContent = 'Play Next Story! 📖';
+          if (gameMode === 'solo' && newlyUnlockedRival) {
+            againText.textContent = `Challenge ${newlyUnlockedRival.emoji} ${newlyUnlockedRival.name}!`;
+          } else {
+            againText.textContent = 'Play Next Story! 📖';
+          }
         }
       }
 
-      // Solo silent auto-resume pause (button stays hidden until flip resumes)
-      if (gameMode === 'solo' && !gameOver && !isFlipping && soloPauseLeft > 0) {
-        soloPauseLeft -= dt;
-        if (soloPauseLeft <= 0) {
-          soloPauseLeft = 0;
-          playBubblePop(660);
+      // Solo Challenger auto-flip beat
+      if (gameMode === 'solo' && !gameOver && !isFlipping && flipper === 2 && botTurnDelay > 0) {
+        botTurnDelay -= dt;
+        if (botTurnDelay <= 0) {
+          botTurnDelay = 0;
           startFlip(true);
         }
       }
 
+      // Active flipping with brisk pace + Cheeky Speed Zooms
       if (isFlipping && !gameOver) {
         if (pagesLeft > 0) {
           const ratio = Math.max(0, pagesLeft / totalPages);
-          const inMagic = pagesLeft <= magicZonePages;
-          const helpSlow = missStreak >= 2 ? 0.82 : 1.0;
-          const streakRamp = gameMode === 'solo' ? 1 + Math.min(0.28, soloStreak * 0.04) : 1.0;
+          const progress = 1 - ratio;
+          const activeZone = getActiveMagicZonePages();
+          const inMagic = pagesLeft <= activeZone;
 
-          let pps = difficulty === 'easy'
-            ? (inMagic ? 12.5 : 21 + (1 - ratio) * 7)
-            : (inMagic ? 17.5 : 27 + (1 - ratio) * 10);
-          pps *= helpSlow * streakRamp;
+          zoomTimer -= dt;
+          if (zoomTimer <= 0) pickNextZoom(progress);
+          zoomMult += (zoomTarget - zoomMult) * Math.min(1, dt * 5.2);
+
+          // Stays brisk all the way through the Star Zone (no super-slow 12.5 crawl!)
+          const basePps = difficulty === 'easy'
+            ? (23 + progress * 12)
+            : (28 + progress * 15);
+          const pps = basePps * getActiveSpeedMult() * zoomMult;
 
           const delta = Math.min(pagesLeft, pps * dt);
           pagesLeft = Math.max(0, pagesLeft - delta);
           pageAccumulator += delta;
           flipPhase += delta;
 
-          while (pageAccumulator >= 1.25) {
-            pageAccumulator -= 1.25;
-            spawnLeaf(pagesLeft <= magicZonePages);
-            playPaperFlip(ratio, pagesLeft <= magicZonePages);
+          while (pageAccumulator >= 1.2) {
+            pageAccumulator -= 1.2;
+            spawnLeaf(pagesLeft <= activeZone);
+            playPaperFlip(ratio, pagesLeft <= activeZone, zoomMult);
           }
 
-          if (pagesLeft <= 0) {
-            finalClingLeft = difficulty === 'easy' ? 0.52 : 0.28;
+          // Challenger AI Stop Trigger
+          if (gameMode === 'solo' && stopper === 2 && !botIntendsOvershoot) {
+            if (pagesLeft <= botTargetPages && (now - flipStartTime) >= 420) {
+              triggerStop('bot');
+            }
+          }
+
+          if (isFlipping && pagesLeft <= 0) {
+            // Crisp, fair cling (~0.15s Easy, ~0.08s Tricky) — no more 0.55s freebie!
+            finalClingLeft = difficulty === 'easy' ? 0.15 : 0.08;
             spawnLeaf(true);
             syncUI();
-          } else {
+          } else if (isFlipping) {
             updateCueBadge(false);
           }
         } else {
           finalClingLeft -= dt;
           if (finalClingLeft <= 0) {
-            finishRound(false, flipper);
+            finishRound('overshoot', flipper);
           }
         }
       }
@@ -2241,7 +2947,6 @@
       });
     }
 
-    // scope: 'solo' (only P1 + guide) | 'p2-only' (only P2 when toggling 2P) | '2p' (both P1 & P2 + guide)
     function openSetup(scope = gameMode) {
       activeSetupScope = scope;
       p1Input.value = pNames[1] === 'Player 1' ? '' : pNames[1];
@@ -2303,17 +3008,47 @@
       syncUI();
     }
 
-    // Desktop keyboard support (Space / Enter)
+    // Interactive Dare Card Buttons
+    resStickerBtn.addEventListener('click', () => {
+      unlockAudio();
+      playSparkleNote();
+      burstRainbowConfetti(viewW * 0.3, viewH * 0.35, 22);
+    });
+
+    spinDareBtn.addEventListener('click', () => {
+      unlockAudio();
+      playBubblePop(660);
+      roundDare = drawFreshDare(roundDare);
+      dareText.textContent = roundDare;
+      dareBox.classList.remove('done');
+      dareDoneBtn.textContent = '✅ Dare Done!';
+      dareCompleted = false;
+    });
+
+    dareDoneBtn.addEventListener('click', () => {
+      unlockAudio();
+      playHappyWin();
+      dareCompleted = true;
+      dareBox.classList.add('done');
+      dareDoneBtn.textContent = '🎉 Awesome!';
+      burstRainbowConfetti(viewW * 0.5, viewH * 0.5, 45);
+      if (navigator.vibrate) navigator.vibrate([15, 25, 35]);
+    });
+
+    // Desktop keyboard support (Space / Enter / Esc)
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (e.target.closest('input, textarea')) {
         if (e.key === 'Enter') saveSetup();
         return;
       }
-      if (setupOverlay.classList.contains('open') || albumOverlay.classList.contains('open')) {
+      if (setupOverlay.classList.contains('open') ||
+          albumOverlay.classList.contains('open') ||
+          rivalsOverlay.classList.contains('open')) {
         if (e.key === 'Escape') {
           setupOverlay.classList.remove('open');
           albumOverlay.classList.remove('open');
+          rivalsOverlay.classList.remove('open');
         }
         return;
       }
@@ -2326,20 +3061,6 @@
           handlePrimaryAction();
         }
       }
-    });
-
-    // Interactive canvas tap: pop sparkles on the winning sticker
-    canvas.addEventListener('pointerdown', (e) => {
-      if (!gameOver || !didWin) return;
-      e.preventDefault();
-      unlockAudio();
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      stickerBounce = 1;
-      playSparkleNote();
-      burstRainbowConfetti(x, y, 16);
-      for (let i = 0; i < 6; i++) spawnSparkle(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 40);
     });
 
     // Mode toggle bindings
@@ -2358,7 +3079,6 @@
       if (gameMode !== '2p') {
         gameMode = '2p';
         startNewBook(false, false);
-        // Ask Player 2's name only when switching into 2P mode!
         if (!p2AskedThisSession && pNames[2] === 'Player 2') {
           openSetup('p2-only');
         }
@@ -2390,7 +3110,15 @@
       if (!isFlipping && !gameOver) openSetup(gameMode);
     });
     p2Card.addEventListener('pointerup', () => {
-      if (gameMode === '2p' && !isFlipping && !gameOver) openSetup('2p');
+      if (isFlipping || gameOver) return;
+      unlockAudio();
+      if (gameMode === '2p') {
+        openSetup('2p');
+      } else {
+        playBubblePop(620);
+        renderRivalsModal();
+        rivalsOverlay.classList.add('open');
+      }
     });
 
     diffRow.addEventListener('click', (e) => {
@@ -2416,6 +3144,11 @@
     closeAlbumBtn.addEventListener('click', () => albumOverlay.classList.remove('open'));
     albumOverlay.addEventListener('click', (e) => {
       if (!albumCard.contains(e.target)) albumOverlay.classList.remove('open');
+    });
+
+    closeRivalsBtn.addEventListener('click', () => rivalsOverlay.classList.remove('open'));
+    rivalsOverlay.addEventListener('click', (e) => {
+      if (!rivalsCard.contains(e.target)) rivalsOverlay.classList.remove('open');
     });
 
     actionBtn.addEventListener('pointerdown', (e) => {
