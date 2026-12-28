@@ -2,225 +2,318 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Book Flip Stop</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Folio — Book Flip Stop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #0b0a09;
+      --surface: #141210;
+      --border: rgba(212, 185, 138, 0.16);
+      --gold: #d4b98a;
+      --gold-dim: rgba(212, 185, 138, 0.55);
+      --ivory: #f3ede2;
+      --muted: #8f877c;
+      --crimson: #a82428;
+      --crimson-bright: #c93237;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
     html, body {
       margin: 0;
       padding: 0;
       height: 100dvh;
       overflow: hidden;
-      background: #12100e;
-      color: #f6f2e9;
-      font-family: system-ui, -apple-system, sans-serif;
-      user-select: none;
+      background: var(--bg);
+      color: var(--ivory);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation;
     }
     .app {
       height: 100dvh;
-      display: grid;
-      grid-template-rows: auto 1fr auto auto;
-      padding: 10px 12px 14px;
-      gap: 10px;
-      max-width: 720px;
+      max-width: 640px;
       margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      gap: 12px;
     }
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 13px;
+      gap: 10px;
     }
-    .turn-badge {
-      background: #231f1b;
-      border: 1px solid #3c342c;
-      padding: 6px 12px;
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
       border-radius: 999px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid #4c4237;
-      background: #26211c;
-      color: #f6f2e9;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
-    .pill.active {
-      background: #1d7a4c;
-      border-color: #34a86d;
+    .score-pill strong {
+      color: var(--ivory);
+      font-weight: 600;
+    }
+    .score-pill .active-p {
+      color: var(--gold);
+    }
+    .mic-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+    .mic-btn.active {
+      border-color: rgba(212, 185, 138, 0.55);
+      color: var(--gold);
+      background: rgba(212, 185, 138, 0.08);
+    }
+    .mic-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #554f47;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .mic-btn.active .mic-dot {
+      background: var(--gold);
+    }
+    .mic-btn.hot .mic-dot {
+      background: var(--crimson-bright);
+      transform: scale(1.45);
     }
     .stage {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 48%, #283648 0%, #14171c 76%);
-      border: 1px solid #2d343f;
-      border-radius: 20px;
-      padding: 10px;
+      justify-content: space-between;
+      border-radius: 22px;
+      background:
+        radial-gradient(ellipse 85% 60% at 50% 48%, #211c17 0%, #110f0d 62%, #0c0b0a 100%);
+      border: 1px solid var(--border);
+      padding: 18px 12px 14px;
       overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
-    .status {
-      font-size: 15px;
-      font-weight: 700;
+    .turn-header {
       text-align: center;
-      min-height: 22px;
-      margin-bottom: 4px;
-      z-index: 3;
+      z-index: 2;
+      pointer-events: none;
     }
-    .book-canvas-wrap {
+    .turn-kicker {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 5px;
+    }
+    .status-line {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ivory);
+      min-height: 28px;
+    }
+    .canvas-wrap {
       width: 100%;
       flex: 1;
-      min-height: 260px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      min-height: 240px;
       position: relative;
     }
     canvas#bookCanvas {
       width: 100%;
       height: 100%;
-      max-height: 480px;
       display: block;
     }
-    .rematch-btn {
-      position: absolute;
-      bottom: 14px;
-      z-index: 5;
-      padding: 11px 24px;
-      border-radius: 999px;
-      border: none;
-      background: #f0be46;
-      color: #15120e;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-      display: none;
-    }
-    .meter-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 2px;
-    }
-    .meter-wrap {
-      flex: 1;
-      height: 7px;
-      background: #28231e;
+    .acoustic-bar {
+      width: 120px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.06);
       border-radius: 999px;
       overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
     }
-    .meter-bar {
+    .acoustic-bar.visible {
+      opacity: 1;
+    }
+    .acoustic-fill {
       height: 100%;
       width: 0%;
-      background: #2ea366;
-      transition: width 0.04s linear;
+      background: var(--gold);
+      transition: width 0.04s linear, background 0.08s ease;
     }
-    .mic-label {
-      font-size: 11px;
-      color: #b7aea2;
-      white-space: nowrap;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .controls-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .action-btn {
+      width: 100%;
       height: 76px;
-      border: none;
       border-radius: 16px;
-      font-size: 21px;
-      font-weight: 900;
-      letter-spacing: 0.6px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
       cursor: pointer;
-      transition: transform 0.06s ease, opacity 0.12s ease;
+      transition: transform 0.08s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+      overflow: hidden;
     }
-    .action-btn:active { transform: scale(0.96); }
-    .btn-flip {
-      background: linear-gradient(180deg, #3b88f6 0%, #2363c9 100%);
-      color: #fff;
-      box-shadow: 0 6px 0 #163f82;
+    .action-btn:active {
+      transform: scale(0.985);
     }
-    .btn-stop {
-      background: linear-gradient(180deg, #ef474a 0%, #ba2225 100%);
-      color: #fff;
-      box-shadow: 0 6px 0 #751214;
+    .btn-label {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
     }
-    .action-btn:disabled {
-      opacity: 0.35;
-      box-shadow: none;
-      cursor: default;
+    .btn-sub {
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      opacity: 0.72;
+    }
+    .state-flip {
+      background: linear-gradient(180deg, #1d1a16 0%, #14110f 100%);
+      border-color: rgba(212, 185, 138, 0.34);
+      color: var(--ivory);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .state-stop {
+      background: linear-gradient(180deg, #b5272b 0%, #7d1519 100%);
+      border-color: rgba(255, 145, 145, 0.38);
+      color: #fff8f2;
+      box-shadow: 0 10px 30px rgba(168, 36, 40, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .state-again {
+      background: linear-gradient(180deg, #dcc294 0%, #b89863 100%);
+      border-color: rgba(255, 240, 210, 0.5);
+      color: #14110e;
+      box-shadow: 0 10px 28px rgba(212, 185, 138, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="topbar">
-      <div class="turn-badge" id="turnBadge">P1 FLIPS • P2 STOPS</div>
-      <button class="pill" id="micBtn">Voice "STOP": OFF</button>
+      <div class="score-pill" id="scorePill">
+        <span id="p1ScoreWrap" class="active-p">P1 <strong id="p1Score">0</strong></span>
+        <span style="opacity:0.35">·</span>
+        <span id="p2ScoreWrap">P2 <strong id="p2Score">0</strong></span>
+      </div>
+      <button class="mic-btn" id="micBtn" type="button">
+        <span class="mic-dot"></span>
+        <span id="micBtnText">Voice Stop</span>
+      </button>
     </div>
 
     <div class="stage">
-      <div class="status" id="status">Tap FLIP to riffle the book</div>
-      <div class="book-canvas-wrap">
+      <div class="turn-header">
+        <div class="turn-kicker" id="turnKicker">PLAYER 1 FLIPS · PLAYER 2 STOPS</div>
+        <div class="status-line" id="statusLine">Hold nerve. Catch the final leaf.</div>
+      </div>
+
+      <div class="canvas-wrap">
         <canvas id="bookCanvas"></canvas>
       </div>
-      <button class="rematch-btn" id="rematchBtn">PLAY AGAIN</button>
+
+      <div class="acoustic-bar" id="acousticBar">
+        <div class="acoustic-fill" id="acousticFill"></div>
+      </div>
     </div>
 
-    <div class="meter-row">
-      <div class="meter-wrap"><div class="meter-bar" id="meterBar"></div></div>
-      <div class="mic-label" id="micLabel">Mic off</div>
-    </div>
-
-    <div class="controls">
-      <button class="action-btn btn-flip" id="flipBtn">FLIP</button>
-      <button class="action-btn btn-stop" id="stopBtn" disabled>STOP!</button>
+    <div class="controls-wrap">
+      <button class="action-btn state-flip" id="actionBtn" type="button">
+        <span class="btn-label" id="btnLabel">FLIP</span>
+        <span class="btn-sub" id="btnSub">Player 1 starts the riffle</span>
+      </button>
     </div>
   </div>
 
   <script>
     const canvas = document.getElementById('bookCanvas');
     const ctx = canvas.getContext('2d');
-    const turnBadge = document.getElementById('turnBadge');
-    const statusEl = document.getElementById('status');
-    const flipBtn = document.getElementById('flipBtn');
-    const stopBtn = document.getElementById('stopBtn');
-    const rematchBtn = document.getElementById('rematchBtn');
+    const turnKicker = document.getElementById('turnKicker');
+    const statusLine = document.getElementById('statusLine');
+    const actionBtn = document.getElementById('actionBtn');
+    const btnLabel = document.getElementById('btnLabel');
+    const btnSub = document.getElementById('btnSub');
+    const p1ScoreEl = document.getElementById('p1Score');
+    const p2ScoreEl = document.getElementById('p2Score');
+    const p1ScoreWrap = document.getElementById('p1ScoreWrap');
+    const p2ScoreWrap = document.getElementById('p2ScoreWrap');
     const micBtn = document.getElementById('micBtn');
-    const micLabel = document.getElementById('micLabel');
-    const meterBar = document.getElementById('meterBar');
+    const micBtnText = document.getElementById('micBtnText');
+    const acousticBar = document.getElementById('acousticBar');
+    const acousticFill = document.getElementById('acousticFill');
 
+    // Game state
+    let scores = { 1: 0, 2: 0 };
     let totalPages = 160;
     let pagesLeft = 160;
     let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
     let gameOver = false;
-    let winnerText = '';
-    let winReason = '';
-    let lastTickTime = 0;
-    let lastSoundTime = 0;
-    let lastStopTime = 0;
-    let audioCtx = null;
+    let winner = 0;
+    let winTitle = '';
+    let winMeta = '';
+    let winBadge = '';
 
+    // Timing & physics
+    let lastFrameTime = performance.now();
+    let flipStartTime = 0;
+    let lastActionTime = 0;
+    let pageAccumulator = 0;
+    let flipPhase = 0;
+    let endReveal = 0; // 0 -> 1 smooth endleaf uncover
+    let stackShake = 0;
+
+    // Animated curling sheets
     const leaves = [];
 
-    // Voice state
+    // Audio engine (realistic filtered paper noise)
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let lastSoundAt = 0;
+
+    // Voice engine (adaptive noise floor + optional speech recognition)
     let micEnabled = false;
+    let micStream = null;
     let analyser = null;
     let micData = null;
     let micRaf = null;
     let recognition = null;
-    const SHOUT_THRESHOLD = 0.24;
+    let ambientFloor = 0.03;
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -235,332 +328,694 @@
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(audioCtx.sampleRate * 0.25);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1);
+        }
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    function playRiffleBurst(ratioLeft) {
-      if (!audioCtx) return;
+    function playPaperFlutter(ratioLeft) {
+      if (!audioCtx || !noiseBuffer) return;
       const now = audioCtx.currentTime;
-      if (now - lastSoundTime < 0.015) return;
-      lastSoundTime = now;
+      if (now - lastSoundAt < 0.018) return;
+      lastSoundAt = now;
 
-      const osc = audioCtx.createOscillator();
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const offset = Math.random() * 0.18;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1600 + (1 - ratioLeft) * 1700 + Math.random() * 450, now);
+      filter.Q.setValueAtTime(1.4, now);
+
       const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      const freq = 520 + (1 - ratioLeft) * 680 + Math.random() * 180;
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(160, now + 0.016);
-      gain.gain.setValueAtTime(0.055, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
-      osc.connect(gain);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+      src.connect(filter);
+      filter.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.02);
+      src.start(now, offset, 0.028);
     }
 
-    function playThud(win = false) {
-      if (!audioCtx) return;
+    function playBookSnap() {
+      if (!audioCtx || !noiseBuffer) return;
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+
       const gain = audioCtx.createGain();
-      osc.type = win ? 'sine' : 'sawtooth';
-      osc.frequency.setValueAtTime(win ? 580 : 155, now);
-      osc.frequency.exponentialRampToValueAtTime(win ? 920 : 42, now + 0.22);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(gain);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+      src.connect(filter);
+      filter.connect(gain);
       gain.connect(audioCtx.destination);
+      src.start(now, 0, 0.11);
+
+      // Subtle low body thump
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.09);
+      oscGain.gain.setValueAtTime(0.14, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(oscGain);
+      oscGain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.26);
+      osc.stop(now + 0.11);
     }
 
-    function spawnLeaf(speedMult, isLast = false) {
+    function playWinChime(isPerfect) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = isPerfect ? [440, 554.37, 659.25, 880] : [329.63, 293.66];
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.065;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(isPerfect ? 0.09 : 0.08, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.48);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      });
+    }
+
+    function syncUI() {
+      p1ScoreEl.textContent = scores[1];
+      p2ScoreEl.textContent = scores[2];
+      p1ScoreWrap.classList.toggle('active-p', !gameOver && flipper === 1);
+      p2ScoreWrap.classList.toggle('active-p', !gameOver && flipper === 2);
+
+      if (gameOver) {
+        turnKicker.textContent = winBadge;
+        statusLine.textContent = winTitle;
+        actionBtn.className = 'action-btn state-again';
+        btnLabel.textContent = 'NEW BOOK';
+        btnSub.textContent = 'Deal a fresh volume';
+      } else if (isFlipping) {
+        turnKicker.textContent = `PLAYER ${flipper} FLIPS · PLAYER ${stopper} STOPS`;
+        statusLine.textContent = `Player ${stopper}, call stop`;
+        actionBtn.className = 'action-btn state-stop';
+        btnLabel.textContent = 'STOP';
+        btnSub.textContent = micEnabled
+          ? `Player ${stopper} — tap or say "STOP"`
+          : `Player ${stopper} — tap to freeze the leaf`;
+      } else {
+        turnKicker.textContent = `PLAYER ${flipper} FLIPS · PLAYER ${stopper} STOPS`;
+        statusLine.textContent = pagesLeft === totalPages
+          ? 'Hold nerve. Catch the final leaf.'
+          : `Stopped clean. Player ${flipper} takes the spine.`;
+        actionBtn.className = 'action-btn state-flip';
+        btnLabel.textContent = 'FLIP';
+        btnSub.textContent = `Player ${flipper} starts the riffle`;
+      }
+    }
+
+    function spawnLeaf(speedNorm, isNearEnd) {
       leaves.push({
         t: 0,
-        speed: (0.16 + Math.random() * 0.09) * speedMult,
-        curl: 0.8 + Math.random() * 0.45,
-        isLast
+        speed: 3.1 + speedNorm * 1.9 + Math.random() * 0.6,
+        curl: 0.85 + Math.random() * 0.35,
+        isEndGuard: isNearEnd
       });
       if (leaves.length > 14) leaves.shift();
     }
 
-    function startRound() {
-      totalPages = 140 + Math.floor(Math.random() * 120); // 140–259 pages
+    function startNewBook() {
+      totalPages = 135 + Math.floor(Math.random() * 85); // 135–219 hidden pages
       pagesLeft = totalPages;
-      flipper = 1;
-      stopper = 2;
+      // Alternate who opens each new book after a match
+      if (winner === 1 || winner === 2) {
+        flipper = winner === 1 ? 2 : 1;
+        stopper = winner;
+      } else {
+        flipper = 1;
+        stopper = 2;
+      }
       isFlipping = false;
       gameOver = false;
-      winnerText = '';
-      winReason = '';
+      endReveal = 0;
+      pageAccumulator = 0;
       leaves.length = 0;
-      rematchBtn.style.display = 'none';
-      flipBtn.disabled = false;
-      stopBtn.disabled = true;
-      turnBadge.textContent = `P${flipper} FLIPS • P${stopper} STOPS`;
-      statusEl.textContent = `P${flipper}: Tap FLIP to riffle`;
+      syncUI();
     }
 
     function startFlip() {
       if (gameOver || isFlipping) return;
       initAudio();
       isFlipping = true;
-      flipBtn.disabled = true;
-      stopBtn.disabled = false;
-      lastTickTime = performance.now();
-      statusEl.textContent = `RIFFLING! P${stopper} say/tap STOP!`;
+      flipStartTime = performance.now();
+      lastActionTime = flipStartTime;
+      syncUI();
     }
 
-    function finishWithWinner(winner, reason) {
+    function concludeRound(winPlayer, isPerfect, sourceLabel, marginPages) {
       gameOver = true;
       isFlipping = false;
-      pagesLeft = 0;
-      flipBtn.disabled = true;
-      stopBtn.disabled = true;
-      winnerText = `PLAYER ${winner} WINS!`;
-      winReason = reason;
-      playThud(true);
-      statusEl.textContent = `${winnerText} — ${reason}`;
-      rematchBtn.style.display = 'inline-block';
+      winner = winPlayer;
+      scores[winPlayer] += 1;
+      endReveal = 0;
+      stackShake = 6;
+
+      if (isPerfect) {
+        winBadge = 'FINIS · PERFECT STOP';
+        winTitle = `Player ${winPlayer} Wins`;
+        const pTxt = marginPages <= 1 ? 'On the very last leaf' : `${marginPages} leaves from the cover`;
+        winMeta = `${pTxt} · ${sourceLabel}`;
+      } else {
+        winBadge = 'FINIS · OVERSHOT';
+        winTitle = `Player ${winPlayer} Wins`;
+        winMeta = `Player ${stopper} was late to the final leaf`;
+      }
+
+      // Sweep one final dramatic cream sheet off to expose the crimson endleaf
+      spawnLeaf(1.2, true);
+      playBookSnap();
+      playWinChime(isPerfect);
+      if (navigator.vibrate) navigator.vibrate(isPerfect ? [18, 30, 35] : 28);
+      syncUI();
     }
 
-    function stopFlip(source = 'button') {
-      const now = Date.now();
-      if (!isFlipping || gameOver || now - lastStopTime < 180) return;
-      lastStopTime = now;
+    function triggerStop(source = 'tap') {
+      const now = performance.now();
+      if (!isFlipping || gameOver) return;
+      if (now - lastActionTime < 220) return;
+      // Guard against finger-tap acoustics tripping voice stop right as FLIP begins
+      if (source === 'voice' && now - flipStartTime < 340) return;
 
+      lastActionTime = now;
       isFlipping = false;
-      stopBtn.disabled = true;
+      stackShake = 4;
 
-      if (pagesLeft <= 4) {
-        finishWithWinner(stopper, `Stopped on final page via ${source}`);
+      const remainingInt = Math.ceil(pagesLeft);
+      // Generous-yet-tense final-page zone (~110–140ms window at top speed)
+      if (remainingInt <= 7) {
+        pagesLeft = 0;
+        concludeRound(stopper, true, source === 'voice' ? 'Voice stop' : 'Tap stop', Math.max(1, remainingInt));
         return;
       }
 
-      playThud(false);
+      playBookSnap();
+      if (navigator.vibrate) navigator.vibrate(14);
+
       const prevFlipper = flipper;
       flipper = stopper;
       stopper = prevFlipper;
-      flipBtn.disabled = false;
-      turnBadge.textContent = `P${flipper} FLIPS • P${stopper} STOPS`;
-      statusEl.textContent = `STOP (${source})! P${flipper}'s turn — tap FLIP`;
+      syncUI();
     }
 
-    function endOvershoot() {
-      finishWithWinner(flipper, `P${stopper} missed the final page`);
+    function handlePrimaryAction() {
+      if (gameOver) {
+        startNewBook();
+      } else if (isFlipping) {
+        triggerStop('tap');
+      } else {
+        startFlip();
+      }
     }
 
-    function drawFlipbook(now) {
+    // Minimalist ink flipbook motif drawn on open pages (wave + rising celestial arc)
+    function drawMinimalistInkArt(x, y, w, h, progress, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#3b332b';
+      ctx.fillStyle = '#3b332b';
+      ctx.lineWidth = 1.2;
+
+      const cx = x + w * 0.56;
+      const cy = y + h * 0.52;
+      const r = Math.min(w, h) * 0.16;
+
+      // Subtle ruled editorial margin frame
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.14)';
+      ctx.strokeRect(x + 14, y + 14, w - 28, h - 28);
+
+      // Animated horizon + rising sun/moon + bird arc driven by page progress
+      const horizonY = cy + r * 0.72;
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(x + 28, horizonY);
+      ctx.lineTo(x + w - 26, horizonY);
+      ctx.stroke();
+
+      // Rising orb along an arc as you near the end of the book
+      const arcAngle = Math.PI - progress * Math.PI * 0.85;
+      const orbX = cx + Math.cos(arcAngle) * (w * 0.2);
+      const orbY = horizonY - Math.sin(arcAngle) * (h * 0.25);
+      ctx.strokeStyle = 'rgba(140, 52, 46, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle motion wave lines (changes smoothly per flipped page)
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.28)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        const wy = horizonY + 10 + i * 7;
+        const shift = Math.sin(flipPhase * 0.45 + i * 1.4) * 8;
+        ctx.beginPath();
+        ctx.moveTo(cx - 32 + shift, wy);
+        ctx.quadraticCurveTo(cx + shift, wy - 3, cx + 32 + shift, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Refined studio-lit dark silhouette hand gripping the left spine
+    function drawStudioHand(spineX, topY, botY, bookH) {
+      ctx.save();
+
+      // Soft ambient shadow cast by fingers onto table
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(spineX - 18, botY + 12, 34, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Palm silhouette emerging quietly from the left shadow
+      const handGrad = ctx.createLinearGradient(spineX - 58, topY, spineX + 14, botY);
+      handGrad.addColorStop(0, '#161311');
+      handGrad.addColorStop(0.55, '#2a231e');
+      handGrad.addColorStop(1, '#1a1613');
+
+      ctx.fillStyle = handGrad;
+      ctx.beginPath();
+      ctx.moveTo(spineX - 52, topY + 24);
+      ctx.quadraticCurveTo(spineX - 24, topY + 14, spineX - 2, topY + 20);
+      ctx.lineTo(spineX - 2, botY - 18);
+      ctx.quadraticCurveTo(spineX - 24, botY - 10, spineX - 52, botY - 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top index finger resting over the spine edge with subtle rim highlight
+      const fingerGrad = ctx.createLinearGradient(spineX - 14, topY - 10, spineX + 26, topY + 10);
+      fingerGrad.addColorStop(0, '#2c2520');
+      fingerGrad.addColorStop(1, '#3d332c');
+      ctx.fillStyle = fingerGrad;
+      ctx.beginPath();
+      ctx.roundRect(spineX - 18, topY - 7, 38, 16, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 185, 138, 0.16)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Bottom thumb gripping the lower cover edge
+      const thumbGrad = ctx.createLinearGradient(spineX - 16, botY - 8, spineX + 34, botY + 12);
+      thumbGrad.addColorStop(0, '#2a231e');
+      thumbGrad.addColorStop(0.7, '#433830');
+      thumbGrad.addColorStop(1, '#322923');
+      ctx.fillStyle = thumbGrad;
+      ctx.beginPath();
+      ctx.roundRect(spineX - 18, botY - 9, 46, 19, 9.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 185, 138, 0.22)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawBook(dt) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
 
-      const ratio = Math.max(0, pagesLeft / totalPages);
-      const cy = h * 0.5;
-      const bookH = Math.min(h * 0.52, 195);
-      const topY = cy - bookH / 2;
-      const botY = cy + bookH / 2;
-
-      // Left stack width shrinks down to a thin final-page spine
-      const maxStackW = Math.min(w * 0.34, 175);
-      const stackW = gameOver ? 14 : Math.max(12, Math.round(maxStackW * ratio));
-      const rightCardW = Math.min(w * 0.54, 285);
-      const totalSpan = stackW + rightCardW;
-      const startX = Math.max(18, (w - totalSpan) / 2);
-
-      // Subtle thumb/finger grip hints on the left stack (like a hand-held flipbook)
-      ctx.fillStyle = 'rgba(218, 176, 148, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(startX + 4, topY + 12, 22, 14, -0.25, 0, Math.PI * 2);
-      ctx.ellipse(startX + 4, botY - 12, 24, 16, 0.25, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Left page stack (crimson/pink edge accent + thin layered sheets)
-      if (!gameOver) {
-        const stackGrad = ctx.createLinearGradient(startX, topY, startX + stackW, topY);
-        stackGrad.addColorStop(0, '#c24b67');
-        stackGrad.addColorStop(0.22, '#f497ad');
-        stackGrad.addColorStop(0.45, '#fffdf8');
-        stackGrad.addColorStop(1, '#e7decb');
-        ctx.fillStyle = stackGrad;
-        ctx.beginPath();
-        ctx.roundRect(startX, topY, stackW, bookH, [8, 2, 2, 8]);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(85, 50, 62, 0.24)';
-        ctx.lineWidth = 0.8;
-        for (let px = startX + 3; px < startX + stackW - 2; px += 2.6) {
-          ctx.beginPath();
-          ctx.moveTo(px, topY + 2);
-          ctx.lineTo(px, botY - 2);
-          ctx.stroke();
-        }
+      if (gameOver && endReveal < 1) {
+        endReveal = Math.min(1, endReveal + dt * 4.5);
       }
-
-      // Active right-facing / final page card
-      const cardX = startX + stackW;
-      const cardTopY = gameOver ? topY - 10 : topY + 8;
-      const cardH = gameOver ? bookH + 20 : bookH - 16;
-
-      // Drop shadow under the flipping/final page
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 6, cardTopY + 10, rightCardW, cardH, [4, 18, 18, 4]);
-      ctx.fill();
-
-      // Card surface (turns rich crimson + gold border on the final winner page)
-      const cardGrad = ctx.createLinearGradient(cardX, cardTopY, cardX + rightCardW, cardTopY + cardH);
-      if (gameOver) {
-        cardGrad.addColorStop(0, '#c62828');
-        cardGrad.addColorStop(1, '#7f0000');
+      if (stackShake > 0.05) {
+        stackShake *= Math.pow(0.001, dt);
       } else {
-        cardGrad.addColorStop(0, '#f3ead8');
-        cardGrad.addColorStop(0.35, '#fffef9');
-        cardGrad.addColorStop(1, '#f7efe0');
+        stackShake = 0;
       }
-      ctx.fillStyle = cardGrad;
+
+      const ratio = Math.max(0, pagesLeft / totalPages);
+      const progress = 1 - ratio;
+
+      // Book geometry: dominating, horizontal, centered with room for spine grip
+      const bookH = Math.min(h * 0.56, 215);
+      const maxStackW = Math.min(w * 0.28, 132);
+      const basePageW = Math.min(w * 0.54, 290);
+      const totalCoverW = maxStackW + basePageW;
+
+      const shakeX = stackShake ? (Math.random() - 0.5) * stackShake : 0;
+      const coverX = Math.max(44, (w - totalCoverW) / 2 + 12) + shakeX;
+      const topY = (h - bookH) / 2 - 12;
+      const botY = topY + bookH;
+
+      // Exact physical stack thickness: shrinks smoothly all the way to 0px when empty
+      const stackW = pagesLeft <= 0 ? 0 : Math.max(2, maxStackW * ratio);
+      const foldX = coverX + stackW;
+      const openPageW = totalCoverW - stackW;
+
+      // 1. Studio ground shadow under the cloth hardcover
+      ctx.save();
+      const shadowGrad = ctx.createRadialGradient(
+        coverX + totalCoverW * 0.52,
+        botY + 18,
+        16,
+        coverX + totalCoverW * 0.52,
+        botY + 18,
+        totalCoverW * 0.62
+      );
+      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+      shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.roundRect(cardX, cardTopY, rightCardW, cardH, [4, 18, 18, 4]);
+      ctx.ellipse(coverX + totalCoverW * 0.52, botY + 16, totalCoverW * 0.56, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Fixed cloth-bound hardcover frame (never changes size or jumps)
+      const coverPad = 7;
+      const coverGrad = ctx.createLinearGradient(coverX - coverPad, topY, coverX + totalCoverW, botY);
+      coverGrad.addColorStop(0, '#2a1d17');
+      coverGrad.addColorStop(0.4, '#3a2820');
+      coverGrad.addColorStop(1, '#221712');
+      ctx.fillStyle = coverGrad;
+      ctx.beginPath();
+      ctx.roundRect(
+        coverX - coverPad,
+        topY - coverPad,
+        totalCoverW + coverPad * 2,
+        bookH + coverPad * 2,
+        [8, 14, 14, 8]
+      );
       ctx.fill();
 
-      ctx.strokeStyle = gameOver ? '#ffd54f' : 'rgba(60, 46, 35, 0.25)';
-      ctx.lineWidth = gameOver ? 3 : 1.2;
+      // Subtle antique-gold cover rim
+      ctx.strokeStyle = 'rgba(212, 185, 138, 0.28)';
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Page content: either Winner Banner on the final page or live flipbook cue
-      ctx.textAlign = 'center';
-      if (gameOver) {
-        ctx.fillStyle = '#ffd54f';
-        ctx.font = '900 12px system-ui, sans-serif';
-        ctx.fillText('FINAL PAGE', cardX + rightCardW / 2, cardTopY + 34);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 24px system-ui, sans-serif';
-        ctx.fillText(winnerText, cardX + rightCardW / 2, cardTopY + cardH / 2 + 4);
-
-        ctx.fillStyle = '#ffe082';
-        ctx.font = '600 13px system-ui, sans-serif';
-        ctx.fillText(winReason, cardX + rightCardW / 2, cardTopY + cardH - 26);
-      } else {
-        // Subtle pink corner bookmark showing final page is coming
-        ctx.fillStyle = pagesLeft <= 12 ? '#e53935' : '#f48fb1';
+      // 3. Exposed left page stack (visibly layered ivory sheets + crimson endleaf edge)
+      if (stackW > 0) {
+        // Subtle 3D bevel along top of remaining page block
+        ctx.fillStyle = '#d6ccb8';
         ctx.beginPath();
-        ctx.moveTo(cardX + rightCardW - 36, cardTopY);
-        ctx.lineTo(cardX + rightCardW - 14, cardTopY);
-        ctx.lineTo(cardX + rightCardW - 14, cardTopY + 26);
-        ctx.lineTo(cardX + rightCardW - 25, cardTopY + 18);
-        ctx.lineTo(cardX + rightCardW - 36, cardTopY + 26);
+        ctx.moveTo(coverX, topY);
+        ctx.lineTo(foldX, topY);
+        ctx.lineTo(foldX - 3, topY - 4);
+        ctx.lineTo(coverX + 2, topY - 4);
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = pagesLeft <= 12 ? '#c62828' : '#3a322b';
-        ctx.font = '800 16px system-ui, sans-serif';
-        ctx.fillText(
-          pagesLeft <= 12 ? 'FINAL PAGE!' : ratio > 0.55 ? 'THICK BOOK' : 'GETTING THIN',
-          cardX + rightCardW / 2,
-          cardTopY + cardH / 2 - 4
-        );
-        ctx.fillStyle = '#7c7166';
-        ctx.font = '600 12px system-ui, sans-serif';
-        ctx.fillText(
-          isFlipping ? 'Say "STOP" or tap STOP!' : 'Press FLIP to riffle',
-          cardX + rightCardW / 2,
-          cardTopY + cardH / 2 + 20
-        );
+        // Main left stack face
+        const stackGrad = ctx.createLinearGradient(coverX, topY, foldX, topY);
+        stackGrad.addColorStop(0, '#cfc3ae');
+        stackGrad.addColorStop(0.55, '#ece4d4');
+        stackGrad.addColorStop(0.88, '#f8f4ea');
+        stackGrad.addColorStop(1, '#d8ceb9');
+        ctx.fillStyle = stackGrad;
+        ctx.beginPath();
+        ctx.roundRect(coverX, topY, stackW, bookH, [3, 0, 0, 3]);
+        ctx.fill();
+
+        // Fine vertical page-edge striations (real paper density)
+        ctx.strokeStyle = 'rgba(60, 48, 36, 0.22)';
+        ctx.lineWidth = 0.7;
+        for (let px = coverX + 2.2; px < foldX - 1; px += 2.3) {
+          ctx.beginPath();
+          ctx.moveTo(px, topY + 1);
+          ctx.lineTo(px, botY - 1);
+          ctx.stroke();
+        }
+
+        // Thin crimson endpaper peeking on the very leftmost spine edge
+        ctx.fillStyle = '#9e2328';
+        ctx.fillRect(coverX, topY, Math.min(2.5, stackW), bookH);
       }
 
-      // Curving hand-held flipbook sheets whipping left -> right across the gap
+      // 4. Open right page seated inside the hardcover
+      const nearEnd = !gameOver && pagesLeft <= 12;
+      const showEndleaf = gameOver;
+
+      const pageGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
+      if (showEndleaf) {
+        pageGrad.addColorStop(0, '#5a1216');
+        pageGrad.addColorStop(0.22, '#8b1d22');
+        pageGrad.addColorStop(0.85, '#76171c');
+        pageGrad.addColorStop(1, '#4f0f13');
+      } else {
+        pageGrad.addColorStop(0, '#ded4c2'); // spine gutter shadow
+        pageGrad.addColorStop(0.09, '#f6f0e3');
+        pageGrad.addColorStop(0.82, '#f9f5eb');
+        pageGrad.addColorStop(1, '#e7decb');
+      }
+
+      ctx.fillStyle = pageGrad;
+      ctx.beginPath();
+      ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
+      ctx.fill();
+
+      // Gutter crease shadow along the fold
+      const gutterGrad = ctx.createLinearGradient(foldX, topY, foldX + 20, topY);
+      gutterGrad.addColorStop(0, 'rgba(18, 12, 8, 0.34)');
+      gutterGrad.addColorStop(1, 'rgba(18, 12, 8, 0)');
+      ctx.fillStyle = gutterGrad;
+      ctx.fillRect(foldX, topY, 20, bookH);
+
+      // Crimson edge warning glow on the right rim when down to the final few sheets
+      if (nearEnd) {
+        const edgeGlow = ctx.createLinearGradient(foldX + openPageW - 22, topY, foldX + openPageW, topY);
+        edgeGlow.addColorStop(0, 'rgba(168, 36, 40, 0)');
+        edgeGlow.addColorStop(1, 'rgba(168, 36, 40, 0.48)');
+        ctx.fillStyle = edgeGlow;
+        ctx.fillRect(foldX + openPageW - 22, topY, 22, bookH);
+      }
+
+      // 5. Page typography / ink artwork
+      if (showEndleaf) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.15, endReveal);
+
+        // Embossed gold double-hairline frame inside the crimson endleaf
+        ctx.strokeStyle = 'rgba(212, 185, 138, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(foldX + 14, topY + 14, openPageW - 28, bookH - 28);
+
+        ctx.textAlign = 'center';
+        const centerX = foldX + openPageW / 2;
+
+        ctx.fillStyle = '#d4b98a';
+        ctx.font = '600 10px Inter, system-ui, sans-serif';
+        ctx.fillText(winBadge, centerX, topY + 42);
+
+        ctx.fillStyle = '#fbf6ec';
+        ctx.font = '700 29px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText(winTitle, centerX, topY + bookH * 0.52);
+
+        // Decorative hairline divider
+        ctx.strokeStyle = 'rgba(212, 185, 138, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(centerX - 38, topY + bookH * 0.62);
+        ctx.lineTo(centerX + 38, topY + bookH * 0.62);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(243, 237, 226, 0.82)';
+        ctx.font = '500 11px Inter, system-ui, sans-serif';
+        ctx.fillText(winMeta, centerX, topY + bookH - 34);
+        ctx.restore();
+      } else {
+        drawMinimalistInkArt(foldX, topY, openPageW, bookH, progress, isFlipping ? 0.55 : 0.85);
+      }
+
+      // 6. High-speed curling 3D leaves sweeping left -> right
       for (let i = leaves.length - 1; i >= 0; i--) {
         const lf = leaves[i];
-        lf.t += lf.speed;
+        lf.t += lf.speed * dt;
         if (lf.t >= 1) {
           leaves.splice(i, 1);
           continue;
         }
         const p = lf.t;
-        const sweepX = cardX + rightCardW * (0.25 + p * 0.85);
-        const bulge = Math.sin(p * Math.PI) * 34 * lf.curl;
+        const ease = 1 - Math.pow(1 - p, 2.2);
+        const rightTipX = foldX + openPageW * (0.12 + ease * 0.92);
+        const bulge = Math.sin(p * Math.PI) * 30 * lf.curl;
 
+        // Cast shadow under the airborne sheet
         ctx.save();
-        ctx.globalAlpha = Math.max(0.15, 1 - p * 0.65);
-        ctx.fillStyle = lf.isLast ? '#ef5350' : '#fffdf8';
+        ctx.fillStyle = `rgba(12, 8, 5, ${0.22 * (1 - p)})`;
         ctx.beginPath();
-        ctx.moveTo(cardX, topY + 6);
-        ctx.quadraticCurveTo(sweepX, topY - bulge * 0.35, cardX + rightCardW * (1 - p * 0.3), topY + 12);
-        ctx.lineTo(cardX + rightCardW * (1 - p * 0.3), botY - 12);
-        ctx.quadraticCurveTo(sweepX, botY + bulge * 0.35, cardX, botY - 6);
+        ctx.moveTo(foldX, topY + 4);
+        ctx.quadraticCurveTo(rightTipX - 6, topY + 12, rightTipX - 10, botY - 4);
+        ctx.lineTo(foldX, botY - 4);
         ctx.closePath();
         ctx.fill();
+
+        // Curving ivory leaf with light sheen across the crest
+        const leafGrad = ctx.createLinearGradient(foldX, topY, rightTipX, topY);
+        leafGrad.addColorStop(0, '#ddd2be');
+        leafGrad.addColorStop(0.55, lf.isEndGuard ? '#fae6e6' : '#fffdf8');
+        leafGrad.addColorStop(1, '#e6dcc9');
+
+        ctx.globalAlpha = Math.max(0.12, 1 - p * 0.72);
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(foldX, topY);
+        ctx.quadraticCurveTo(
+          foldX + (rightTipX - foldX) * 0.65,
+          topY - bulge * 0.55,
+          rightTipX,
+          topY + 6
+        );
+        ctx.lineTo(rightTipX - 6, botY - 6);
+        ctx.quadraticCurveTo(
+          foldX + (rightTipX - foldX) * 0.65,
+          botY + bulge * 0.45,
+          foldX,
+          botY
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(70, 56, 42, 0.18)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
         ctx.restore();
+      }
+
+      // 7. Studio-lit left hand/thumb gripping the spine edge
+      drawStudioHand(coverX - coverPad + 2, topY, botY, bookH);
+
+      // 8. Razor-thin brass thickness gauge under the book (tactile, understated)
+      const gaugeY = botY + 34;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.beginPath();
+      ctx.roundRect(coverX, gaugeY, totalCoverW, 2.5, 999);
+      ctx.fill();
+
+      // Subtle quarter ticks
+      ctx.fillStyle = 'rgba(212, 185, 138, 0.25)';
+      [0.25, 0.5, 0.75].forEach((mark) => {
+        ctx.fillRect(coverX + totalCoverW * mark, gaugeY - 3, 1, 8);
+      });
+
+      if (ratio > 0) {
+        ctx.fillStyle = ratio < 0.14 ? '#c93237' : '#d4b98a';
+        ctx.beginPath();
+        ctx.roundRect(coverX, gaugeY, Math.max(3, totalCoverW * ratio), 2.5, 999);
+        ctx.fill();
       }
     }
 
     function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
       if (isFlipping && !gameOver) {
         const ratio = Math.max(0, pagesLeft / totalPages);
-        const intervalMs = Math.max(12, 34 * ratio + 10);
-        if (now - lastTickTime >= intervalMs) {
-          lastTickTime = now;
-          const burst = ratio < 0.25 ? 6 : ratio < 0.6 ? 4 : 2;
-          pagesLeft = Math.max(0, pagesLeft - burst);
-          spawnLeaf(1.6 + (1 - ratio) * 1.4, pagesLeft <= 12);
-          playRiffleBurst(ratio);
+        // Smooth accelerating velocity: ~36 pages/sec at thick stack -> ~62 pages/sec on final sheets
+        const pagesPerSec = 36 + (1 - ratio) * 26;
+        const deltaPages = pagesPerSec * dt;
+        pagesLeft = Math.max(0, pagesLeft - deltaPages);
+        pageAccumulator += deltaPages;
+        flipPhase += deltaPages;
 
-          if (pagesLeft <= 0) {
-            endOvershoot();
-          }
+        while (pageAccumulator >= 1.5) {
+          pageAccumulator -= 1.5;
+          spawnLeaf(1 - ratio, pagesLeft <= 12);
+          playPaperFlutter(ratio);
+        }
+
+        if (pagesLeft <= 0) {
+          concludeRound(flipper, false, 'Overshot', 0);
         }
       }
 
-      drawFlipbook(now);
+      drawBook(dt);
       requestAnimationFrame(loop);
     }
 
-    flipBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startFlip(); });
-    stopBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); stopFlip('button'); });
-    rematchBtn.addEventListener('click', startRound);
+    actionBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handlePrimaryAction();
+    });
 
     async function toggleMic() {
       if (micEnabled) {
         micEnabled = false;
         cancelAnimationFrame(micRaf);
         if (recognition) try { recognition.stop(); } catch (_) {}
-        meterBar.style.width = '0%';
-        micBtn.classList.remove('active');
-        micBtn.textContent = 'Voice "STOP": OFF';
-        micLabel.textContent = 'Mic off';
+        if (micStream) micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+        micBtn.classList.remove('active', 'hot');
+        micBtnText.textContent = 'Voice Stop';
+        acousticBar.classList.remove('visible');
+        acousticFill.style.width = '0%';
+        syncUI();
         return;
       }
 
       initAudio();
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const source = audioCtx.createMediaStreamSource(stream);
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+        const source = audioCtx.createMediaStreamSource(micStream);
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
         source.connect(analyser);
         micData = new Uint8Array(analyser.frequencyBinCount);
-        micEnabled = true;
-        micBtn.classList.add('active');
-        micBtn.textContent = 'Voice "STOP": ON';
-        micLabel.textContent = 'Say STOP';
 
-        const tickMic = () => {
+        micEnabled = true;
+        ambientFloor = 0.03;
+        micBtn.classList.add('active');
+        micBtnText.textContent = 'Voice On';
+        acousticBar.classList.add('visible');
+        syncUI();
+
+        const monitorMic = () => {
           if (!micEnabled) return;
           analyser.getByteTimeDomainData(micData);
-          let sum = 0;
+          let sumSq = 0;
           for (let i = 0; i < micData.length; i++) {
             const v = (micData[i] - 128) / 128;
-            sum += v * v;
+            sumSq += v * v;
           }
-          const rms = Math.sqrt(sum / micData.length);
-          meterBar.style.width = Math.min(100, Math.round(rms * 320)) + '%';
-          meterBar.style.background = rms > SHOUT_THRESHOLD ? '#ef474a' : '#2ea366';
-          if (rms > SHOUT_THRESHOLD && isFlipping) stopFlip('voice');
-          micRaf = requestAnimationFrame(tickMic);
+          const rms = Math.sqrt(sumSq / micData.length);
+
+          // Slowly track room background noise when not shouting
+          if (rms < ambientFloor * 1.8) {
+            ambientFloor = ambientFloor * 0.96 + rms * 0.04;
+          }
+
+          const triggerLevel = Math.max(0.16, ambientFloor * 3.1);
+          const pct = Math.min(100, Math.round((rms / triggerLevel) * 85));
+          const isHot = rms >= triggerLevel;
+
+          acousticFill.style.width = pct + '%';
+          acousticFill.style.background = isHot ? '#c93237' : '#d4b98a';
+          micBtn.classList.toggle('hot', isHot);
+
+          if (isHot && isFlipping) {
+            triggerStop('voice');
+          }
+          micRaf = requestAnimationFrame(monitorMic);
         };
-        tickMic();
+        monitorMic();
 
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SR) {
@@ -569,8 +1024,10 @@
           recognition.interimResults = true;
           recognition.lang = 'en-IN';
           recognition.onresult = (event) => {
-            const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
-            if (text.includes('stop') && isFlipping) stopFlip('voice');
+            const phrase = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            if (phrase.includes('stop') && isFlipping) {
+              triggerStop('voice');
+            }
           };
           recognition.onerror = () => {};
           recognition.onend = () => {
@@ -579,13 +1036,13 @@
           recognition.start();
         }
       } catch (_) {
-        micLabel.textContent = 'Mic blocked';
+        micBtnText.textContent = 'Mic Blocked';
       }
     }
 
     micBtn.addEventListener('click', toggleMic);
 
-    startRound();
+    startNewBook();
     requestAnimationFrame(loop);
   </script>
 </body>
