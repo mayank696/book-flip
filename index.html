@@ -38,7 +38,7 @@
     }
     .app {
       height: 100dvh;
-      max-width: 600px;
+      max-width: 640px;
       margin: 0 auto;
       display: grid;
       grid-template-rows: auto auto 1fr auto;
@@ -219,7 +219,7 @@
     .canvas-wrap {
       width: 100%;
       flex: 1;
-      min-height: 220px;
+      min-height: 230px;
       position: relative;
     }
     canvas#bookCanvas {
@@ -450,19 +450,21 @@
     const acousticBar = document.getElementById('acousticBar');
     const acousticFill = document.getElementById('acousticFill');
 
-    // Pocket flipbook tuning (3–5 brisk flips per round)
-    const MIN_BOOK_PAGES = 40;
-    const MAX_EXTRA_PAGES = 15;       // 40–54 leaves total
-    const CATCH_ZONE_LEAVES = 6;      // Winning stop window at the end
-    const LAST_LEAF_GRACE_SEC = 0.45; // Final sheet lingers before overshooting
-    const TAP_BOUNCE_MS = 60;         // Minimal bounce guard only (no lag!)
+    // Reverted full-book sizing & lenient timing + extended final-leaf spotlight
+    const MIN_BOOK_PAGES = 130;
+    const MAX_EXTRA_PAGES = 85;          // 130–214 hidden leaves
+    const CATCH_ZONE_LEAVES = 16;        // Lenient winning stop zone
+    const LAST_LEAF_GRACE_SEC = 0.95;    // Final leaf lingers visibly before overshooting
+    const FINAL_LEAF_HOLD_SEC = 0.90;    // Caught final leaf displayed clearly before peeling
+    const PEEL_DURATION_SEC = 0.58;      // Smooth physical peel to uncover winning endleaf
+    const TAP_BOUNCE_MS = 60;            // Minimal bounce guard only (no input lag)
     const VOICE_MUTE_AFTER_FLIP_MS = 260;
-    const NEW_BOOK_LOCK_MS = 1250;
+    const NEW_BOOK_LOCK_MS = 2100;       // Stays locked until the winning reveal lands
 
     // Game state
     let scores = { 1: 0, 2: 0 };
-    let totalPages = 48;
-    let pagesLeft = 48;
+    let totalPages = 160;
+    let pagesLeft = 160;
     let flipper = 1;
     let stopper = 2;
     let isFlipping = false;
@@ -472,9 +474,16 @@
     let winTitle = '';
     let winMeta = '';
     let winBadge = '';
+    let caughtNote = '';
     let lastLeafCling = 0;
 
-    // Cached layout & animation timers
+    // Reveal sequence flags
+    let peelSoundPlayed = false;
+    let winChimePlayed = false;
+    let confettiSpawned = false;
+    let endTitleSwapped = false;
+
+    // Cached layout & timers
     let viewW = 360;
     let viewH = 260;
     let lastFrameTime = performance.now();
@@ -483,15 +492,15 @@
     let lastActionTime = 0;
     let pageAccumulator = 0;
     let flipPhase = 0;
-    let endClock = 0;         // Elapsed time since round ended
-    let visualStackRatio = 1; // Smoothly drains to 0 during reveal peel
+    let endClock = 0;
+    let visualStackRatio = 1;
     let dealSettle = 0;
     let stackShake = 0;
     let thumbFlick = 0;
     let roundEndedAt = 0;
     let newBookReady = false;
 
-    // Throttled DOM diff keys to prevent Safari style thrashing
+    // Throttled DOM diff keys
     let lastAlertKey = '';
     let lastCooldownStep = -1;
     let lastMicUiAt = 0;
@@ -501,7 +510,7 @@
     const motes = [];
     const confetti = [];
 
-    // Audio engine
+    // Audio engine (reverted to previous warm paper + sine chime tuning)
     let audioCtx = null;
     let noiseBuffer = null;
     let lastSoundAt = 0;
@@ -518,7 +527,6 @@
     const SAFE_RGB = [51, 163, 114];
     const WATCH_RGB = [223, 160, 50];
     const ALERT_RGB = [217, 65, 70];
-    const GOLD_RGB = [212, 185, 138];
 
     function lerpRGB(c1, c2, t) {
       const k = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -530,8 +538,8 @@
     }
 
     function getAlertColor(ratio) {
-      if (ratio >= 0.48) return lerpRGB(WATCH_RGB, SAFE_RGB, (ratio - 0.48) / 0.52);
-      return lerpRGB(ALERT_RGB, WATCH_RGB, (ratio - 0.12) / 0.36);
+      if (ratio >= 0.50) return lerpRGB(WATCH_RGB, SAFE_RGB, (ratio - 0.50) / 0.50);
+      return lerpRGB(ALERT_RGB, WATCH_RGB, (ratio - 0.12) / 0.38);
     }
 
     function rgbStr(c, a = 1) {
@@ -569,30 +577,34 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
+    // Reverted paper flutter sound
     function playPaperFlutter(ratioLeft) {
       if (!audioCtx || !noiseBuffer) return;
       const now = audioCtx.currentTime;
-      if (now - lastSoundAt < 0.028) return;
+      if (now - lastSoundAt < 0.02) return;
       lastSoundAt = now;
 
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuffer;
+      const offset = Math.random() * 0.18;
+
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1450 + (1 - ratioLeft) * 1650 + Math.random() * 340, now);
+      filter.frequency.setValueAtTime(1450 + (1 - ratioLeft) * 1650 + Math.random() * 380, now);
       filter.Q.setValueAtTime(1.4, now);
 
       const gain = audioCtx.createGain();
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.1, now + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
-      src.start(now, Math.random() * 0.16, 0.03);
+      src.start(now, offset, 0.03);
     }
 
+    // Reverted book snap sound
     function playBookSnap() {
       if (!audioCtx || !noiseBuffer) return;
       const now = audioCtx.currentTime;
@@ -601,31 +613,53 @@
       src.buffer = noiseBuffer;
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(430, now);
-      filter.frequency.exponentialRampToValueAtTime(110, now + 0.085);
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(110, now + 0.09);
 
       const gain = audioCtx.createGain();
       gain.gain.setValueAtTime(0.28, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
-      src.start(now, 0, 0.1);
+      src.start(now, 0, 0.11);
 
       const osc = audioCtx.createOscillator();
       const oscGain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(118, now);
-      osc.frequency.exponentialRampToValueAtTime(46, now + 0.085);
-      oscGain.gain.setValueAtTime(0.15, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.09);
+      oscGain.gain.setValueAtTime(0.14, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.connect(oscGain);
       oscGain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.1);
+      osc.stop(now + 0.11);
     }
 
+    // Soft rustle when the held final leaf peels over to uncover the winning endleaf
+    function playPeelRustle() {
+      if (!audioCtx || !noiseBuffer) return;
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1150, now);
+      filter.frequency.exponentialRampToValueAtTime(2100, now + 0.24);
+      filter.Q.setValueAtTime(1.2, now);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(now, 0.02, 0.32);
+    }
+
+    // Reverted deal sound
     function playDealSound() {
       if (!audioCtx || !noiseBuffer) return;
       const now = audioCtx.currentTime;
@@ -633,59 +667,37 @@
       src.buffer = noiseBuffer;
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(920, now);
-      filter.frequency.exponentialRampToValueAtTime(420, now + 0.13);
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(420, now + 0.14);
       const gain = audioCtx.createGain();
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       src.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
-      src.start(now, 0, 0.15);
+      src.start(now, 0, 0.16);
     }
 
-    function playVictoryFanfare(isPerfect) {
+    // Reverted pure sine win chime
+    function playWinChime(isPerfect) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      if (isPerfect) {
-        // Warm arpeggio + soft sustained top octave bloom
-        const notes = [
-          { f: 440, t: 0.06, d: 0.55, v: 0.08 },
-          { f: 554.37, t: 0.12, d: 0.6, v: 0.085 },
-          { f: 659.25, t: 0.18, d: 0.68, v: 0.09 },
-          { f: 880, t: 0.27, d: 0.9, v: 0.105 }
-        ];
-        notes.forEach(({ f, t, d, v }) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(f, now + t);
-          gain.gain.setValueAtTime(0.001, now + t);
-          gain.gain.linearRampToValueAtTime(v, now + t + 0.018);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + t + d);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + t);
-          osc.stop(now + t + d + 0.04);
-        });
-      } else {
-        // Calmer descending two-note slip cadence
-        [329.63, 246.94].forEach((f, idx) => {
-          const t = now + 0.05 + idx * 0.11;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, t);
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + 0.46);
-        });
-      }
+      const notes = isPerfect ? [440, 554.37, 659.25, 880] : [329.63, 277.18];
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.065;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(isPerfect ? 0.09 : 0.07, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.48);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      });
     }
 
     function updateAlertChip(force = false) {
@@ -695,23 +707,28 @@
       let label = '';
 
       if (gameOver) {
-        tier = 'over-' + winner;
-        label = `${winBadge} · Finished`;
+        if (lastWinPerfect && endClock < FINAL_LEAF_HOLD_SEC) {
+          tier = 'final-caught-' + winner;
+          label = `Final Leaf Caught · P${winner}`;
+        } else {
+          tier = 'over-' + winner;
+          label = `Volume Finished · ${winBadge}`;
+        }
       } else if (lastLeafCling > 0) {
         tier = 'cling';
-        label = 'Last Leaf · Catch Now';
+        label = 'Final Leaf · Catch Now!';
       } else if (pagesLeft <= CATCH_ZONE_LEAVES) {
         tier = 'stop-' + Math.floor(gonePct / 2);
-        label = `${gonePct}% Gone · Stop Zone`;
+        label = `${gonePct}% Gone · Stop Zone!`;
       } else if (ratio <= 0.28) {
         tier = 'alert-' + Math.floor(gonePct / 3);
         label = `${gonePct}% Gone · High Alert`;
-      } else if (ratio <= 0.48) {
+      } else if (ratio <= 0.52) {
         tier = 'watch-' + Math.floor(gonePct / 3);
         label = `${gonePct}% Gone · Watch`;
       } else if (pagesLeft === totalPages) {
         tier = 'fresh';
-        label = 'Pocket Book · Safe';
+        label = 'Fresh Book · Safe';
       } else {
         tier = 'safe-' + Math.floor(gonePct / 4);
         label = `${gonePct}% Gone · Safe`;
@@ -721,7 +738,9 @@
       lastAlertKey = tier;
 
       if (gameOver) {
-        const winC = playerColorRGB(winner);
+        const winC = lastWinPerfect && endClock < FINAL_LEAF_HOLD_SEC
+          ? [212, 185, 138]
+          : playerColorRGB(winner);
         alertChip.style.background = rgbStr(winC, 0.16);
         alertChip.style.borderColor = rgbStr(winC, 0.55);
         alertChip.style.color = rgbStr(winC, 1);
@@ -738,19 +757,27 @@
       p1ScoreEl.textContent = scores[1];
       p2ScoreEl.textContent = scores[2];
 
-      p1Card.classList.toggle('won', gameOver && winner === 1);
-      p2Card.classList.toggle('won', gameOver && winner === 2);
+      p1Card.classList.toggle('won', gameOver && winner === 1 && endTitleSwapped);
+      p2Card.classList.toggle('won', gameOver && winner === 2 && endTitleSwapped);
 
       if (gameOver) {
         p1Card.classList.remove('acting');
         p2Card.classList.remove('acting');
-        p1Role.textContent = winner === 1 ? 'Winner' : 'Round Over';
-        p2Role.textContent = winner === 2 ? 'Winner' : 'Round Over';
-        statusLine.textContent = winTitle;
+        if (lastWinPerfect && !endTitleSwapped) {
+          p1Role.textContent = winner === 1 ? 'Final Leaf!' : 'Round Over';
+          p2Role.textContent = winner === 2 ? 'Final Leaf!' : 'Round Over';
+          statusLine.textContent = `Player ${winner} caught the final leaf!`;
+        } else {
+          p1Role.textContent = winner === 1 ? 'Winner' : 'Round Over';
+          p2Role.textContent = winner === 2 ? 'Winner' : 'Round Over';
+          statusLine.textContent = winTitle;
+        }
 
         actionBtn.style.display = 'none';
         newBookWrap.style.display = 'flex';
-        roundEndedNote.textContent = `Volume Complete · Player ${winner} Wins`;
+        roundEndedNote.textContent = (lastWinPerfect && !endTitleSwapped)
+          ? 'Holding Final Leaf…'
+          : `Round Over · Player ${winner} takes this volume`;
       } else {
         const activePlayer = isFlipping ? stopper : flipper;
         p1Card.classList.toggle('acting', activePlayer === 1);
@@ -770,13 +797,13 @@
           btnLabel.textContent = 'STOP';
           btnSub.textContent = micEnabled
             ? `Player ${stopper} — tap or shout "STOP"`
-            : `Player ${stopper} — tap to catch`;
+            : `Player ${stopper} — tap to catch the leaf`;
         } else {
           p1Role.textContent = flipper === 1 ? 'Tap Flip' : 'Ready to Stop';
           p2Role.textContent = flipper === 2 ? 'Tap Flip' : 'Ready to Stop';
           statusLine.textContent = pagesLeft === totalPages
             ? `Player ${flipper} opens the riffle.`
-            : `Player ${flipper} takes the spine.`;
+            : `Stopped clean. Player ${flipper} takes the spine.`;
           actionBtn.className = 'action-btn state-flip';
           btnPlayerTag.style.background = playerColorHex(flipper);
           btnLabel.textContent = 'FLIP';
@@ -790,25 +817,25 @@
     function spawnLeaf(speedNorm, isDanger) {
       leaves.push({
         t: 0,
-        speed: 3.6 + speedNorm * 1.4 + Math.random() * 0.45,
-        curl: 0.85 + Math.random() * 0.35,
+        speed: 2.9 + speedNorm * 1.65 + Math.random() * 0.55,
+        curl: 0.85 + Math.random() * 0.4,
         isDanger
       });
-      if (leaves.length > 10) leaves.shift();
+      if (leaves.length > 14) leaves.shift();
     }
 
     function spawnMotes(x, y, count) {
       for (let i = 0; i < count; i++) {
         motes.push({
-          x: x + (Math.random() - 0.5) * 28,
-          y: y + (Math.random() - 0.5) * 90,
-          vx: 44 + Math.random() * 58,
-          vy: (Math.random() - 0.5) * 24,
+          x: x + (Math.random() - 0.5) * 40,
+          y: y + (Math.random() - 0.5) * 110,
+          vx: 48 + Math.random() * 68,
+          vy: (Math.random() - 0.5) * 28,
           life: 1,
           size: 1 + Math.random() * 1.4
         });
       }
-      if (motes.length > 24) motes.splice(0, motes.length - 24);
+      if (motes.length > 36) motes.splice(0, motes.length - 36);
     }
 
     function spawnVictoryConfetti(winPlayer) {
@@ -821,8 +848,8 @@
         const angle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
         const speed = 110 + Math.random() * 210;
         confetti.push({
-          x: cx + (Math.random() - 0.5) * 80,
-          y: cy + (Math.random() - 0.5) * 30,
+          x: cx + (Math.random() - 0.5) * 85,
+          y: cy + (Math.random() - 0.5) * 32,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 40,
           rot: Math.random() * Math.PI * 2,
@@ -860,6 +887,10 @@
       gameOver = false;
       lastWinPerfect = false;
       newBookReady = false;
+      peelSoundPlayed = false;
+      winChimePlayed = false;
+      confettiSpawned = false;
+      endTitleSwapped = false;
       endClock = 0;
       pageAccumulator = 0;
       dealSettle = withCue ? 1 : 0;
@@ -884,8 +915,8 @@
       lastActionTime = flipStartTime;
       thumbFlick = 1;
 
-      // Instant frame-0 feedback
-      spawnLeaf(0.4, pagesLeft <= CATCH_ZONE_LEAVES + 3);
+      // Instant frame-0 leaf & flutter sound
+      spawnLeaf(0.4, pagesLeft <= CATCH_ZONE_LEAVES + 4);
       playPaperFlutter(pagesLeft / totalPages);
       syncUI();
     }
@@ -898,7 +929,11 @@
       winner = winPlayer;
       scores[winPlayer] += 1;
       endClock = 0;
-      stackShake = isPerfect ? 5.5 : 3;
+      peelSoundPlayed = false;
+      winChimePlayed = false;
+      confettiSpawned = false;
+      endTitleSwapped = !isPerfect;
+      stackShake = isPerfect ? 5.5 : 3.2;
       roundEndedAt = performance.now();
       newBookReady = false;
       lastCooldownStep = -1;
@@ -906,15 +941,16 @@
       if (isPerfect) {
         winBadge = isClutch ? 'Clutch Catch' : 'Perfect Stop';
         winTitle = `Player ${winPlayer} Wins`;
-        const marginTxt = isClutch
-          ? 'Saved on the clinging final leaf'
+        caughtNote = isClutch
+          ? 'Clinging final leaf'
           : marginPages <= 1
-          ? 'Caught on the very last leaf'
-          : `${marginPages} leaves from the cover`;
-        winMeta = `${marginTxt} · ${sourceLabel}`;
+          ? 'Very last leaf'
+          : `${marginPages} leaves left`;
+        winMeta = `${caughtNote} · ${sourceLabel}`;
       } else {
         winBadge = 'Overshot';
         winTitle = `Player ${winPlayer} Wins`;
+        caughtNote = 'Missed final leaf';
         winMeta = `Player ${stopper} let the last leaf slip past`;
       }
 
@@ -923,11 +959,9 @@
       cooldownBar.style.width = '0%';
       newBookText.textContent = 'Hold Result…';
 
+      // Snap immediately; peel rustle + sine chime + confetti fire after the final leaf hold!
       playBookSnap();
-      playVictoryFanfare(isPerfect);
       if (navigator.vibrate) navigator.vibrate(isPerfect ? [16, 28, 32] : 24);
-      if (isPerfect) spawnVictoryConfetti(winPlayer);
-
       syncUI();
     }
 
@@ -939,7 +973,7 @@
 
       lastActionTime = now;
       isFlipping = false;
-      stackShake = 4;
+      stackShake = 4.5;
       thumbFlick = 0.65;
 
       const remainingInt = Math.ceil(pagesLeft);
@@ -957,7 +991,7 @@
       }
 
       playBookSnap();
-      if (navigator.vibrate) navigator.vibrate(12);
+      if (navigator.vibrate) navigator.vibrate(14);
 
       const prevFlipper = flipper;
       flipper = stopper;
@@ -979,68 +1013,115 @@
 
       ctx.strokeStyle = 'rgba(59,51,43,0.14)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(x + 10, y + 10, w - 20, h - 20);
+      ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+
+      // Highlight the clinging final leaf clearly when pages hit 0
+      if (lastLeafCling > 0) {
+        const clingRatio = Math.max(0, lastLeafCling / LAST_LEAF_GRACE_SEC);
+        const pulse = 0.55 + Math.abs(Math.sin(clockSec * 14)) * 0.45;
+        ctx.strokeStyle = `rgba(217, 65, 70, ${0.42 + pulse * 0.42})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 10, y + 10, w - 20, h - 20);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#9e2328';
+        ctx.font = '700 10px -apple-system, sans-serif';
+        ctx.fillText('LAST SHEET', x + w / 2, y + h * 0.36);
+
+        ctx.fillStyle = '#2b1b17';
+        ctx.font = '700 28px Georgia, serif';
+        ctx.fillText('Final Leaf', x + w / 2, y + h * 0.53);
+
+        ctx.fillStyle = 'rgba(59,51,43,0.68)';
+        ctx.font = '500 11px -apple-system, sans-serif';
+        ctx.fillText(`Player ${stopper} — stop now!`, x + w / 2, y + h * 0.67);
+
+        // Shrinking tension hairline at bottom of final leaf
+        const barW = w - 56;
+        ctx.fillStyle = 'rgba(158,35,40,0.18)';
+        ctx.fillRect(x + 28, y + h - 26, barW, 3);
+        ctx.fillStyle = '#c93237';
+        ctx.fillRect(x + 28, y + h - 26, barW * clingRatio, 3);
+
+        ctx.restore();
+        return;
+      }
 
       const cx = x + w * 0.54;
-      const horizonY = y + h * 0.66;
+      const horizonY = y + h * 0.64;
 
-      // Minimalist sun/moon rising along an arc — tinted emerald -> amber -> crimson
+      // Drifting ink clouds
+      ctx.strokeStyle = 'rgba(59,51,43,0.2)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < 2; i++) {
+        const cloudX = x + ((w + 80) - ((flipPhase * (1.2 + i * 0.6) + i * 110) % (w + 100)));
+        const cloudY = y + 36 + i * 22;
+        ctx.beginPath();
+        ctx.moveTo(cloudX - 18, cloudY);
+        ctx.quadraticCurveTo(cloudX - 6, cloudY - 9, cloudX + 8, cloudY - 3);
+        ctx.quadraticCurveTo(cloudX + 18, cloudY - 8, cloudX + 26, cloudY);
+        ctx.stroke();
+      }
+
+      // Rising sun/moon orb
       const arcAngle = Math.PI - progress * Math.PI * 0.88;
-      const orbX = cx + Math.cos(arcAngle) * Math.min(w * 0.25, 58);
-      const orbY = horizonY - Math.sin(arcAngle) * Math.min(h * 0.34, 52);
+      const orbX = cx + Math.cos(arcAngle) * Math.min(w * 0.26, 70);
+      const orbY = horizonY - Math.sin(arcAngle) * Math.min(h * 0.34, 62);
       ctx.fillStyle = rgbStr(alertColor, 0.22);
       ctx.beginPath();
-      ctx.arc(orbX, orbY, 11.5, 0, Math.PI * 2);
+      ctx.arc(orbX, orbY, 13, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = rgbStr(alertColor, 0.78);
+      ctx.strokeStyle = rgbStr(alertColor, 0.72);
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(orbX, orbY, 8.5, 0, Math.PI * 2);
+      ctx.arc(orbX, orbY, 9.5, 0, Math.PI * 2);
       ctx.stroke();
 
       // Gliding ink bird
-      const birdX = x + w * (0.28 + Math.sin(clockSec * 0.9 + flipPhase * 0.12) * 0.26);
-      const birdY = y + h * 0.35 + Math.cos(clockSec * 1.6 + flipPhase * 0.18) * 7;
-      const flap = Math.sin(isFlipping ? flipPhase * 0.8 : clockSec * 3.8) * 6;
-      ctx.strokeStyle = 'rgba(42,34,28,0.68)';
-      ctx.lineWidth = 1.3;
+      const birdX = x + w * (0.28 + Math.sin(clockSec * 0.85 + flipPhase * 0.08) * 0.28);
+      const birdY = y + h * 0.36 + Math.cos(clockSec * 1.6 + flipPhase * 0.14) * 9;
+      const flap = Math.sin(isFlipping ? flipPhase * 0.65 : clockSec * 3.8) * 7;
+      ctx.strokeStyle = 'rgba(42,34,28,0.65)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(birdX - 9, birdY - flap);
-      ctx.quadraticCurveTo(birdX - 4, birdY - 2, birdX, birdY);
-      ctx.quadraticCurveTo(birdX + 4, birdY - 2, birdX + 9, birdY - flap);
+      ctx.moveTo(birdX - 11, birdY - flap);
+      ctx.quadraticCurveTo(birdX - 5, birdY - 3, birdX, birdY);
+      ctx.quadraticCurveTo(birdX + 5, birdY - 3, birdX + 11, birdY - flap);
       ctx.stroke();
 
       // Horizon + ink waves
       ctx.strokeStyle = 'rgba(59,51,43,0.48)';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(x + 18, horizonY);
-      ctx.lineTo(x + w - 18, horizonY);
+      ctx.moveTo(x + 22, horizonY);
+      ctx.lineTo(x + w - 22, horizonY);
       ctx.stroke();
 
       ctx.strokeStyle = 'rgba(59,51,43,0.26)';
-      for (let i = 0; i < 2; i++) {
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
         const wy = horizonY + 10 + i * 8;
-        const shift = Math.sin((isFlipping ? flipPhase * 0.45 : clockSec * 1.4) + i * 1.6) * 8;
+        const shift = Math.sin((isFlipping ? flipPhase * 0.38 : clockSec * 1.4) + i * 1.5) * 9;
         ctx.beginPath();
-        ctx.moveTo(cx - 34 + shift, wy);
-        ctx.quadraticCurveTo(cx + shift, wy - 3.5, cx + 34 + shift, wy);
+        ctx.moveTo(cx - 42 + shift, wy);
+        ctx.quadraticCurveTo(cx - 10 + shift, wy - 4, cx + 12 + shift, wy);
+        ctx.quadraticCurveTo(cx + 32 + shift, wy + 3, cx + 48 + shift, wy - 1);
         ctx.stroke();
       }
 
       // Folio leaf number
-      ctx.fillStyle = 'rgba(59,51,43,0.64)';
+      ctx.fillStyle = 'rgba(59,51,43,0.62)';
       ctx.font = '600 11px Georgia, serif';
       ctx.textAlign = 'right';
-      ctx.fillText(`№ ${leavesGone}`, x + w - 15, y + h - 15);
+      ctx.fillText(`№ ${leavesGone}`, x + w - 18, y + h - 18);
 
-      // Gentle idle page-corner curl cue
+      // Gentle idle page-corner curl
       if (!isFlipping && !gameOver) {
-        const lift = 9 + Math.sin(clockSec * 2.8) * 2.2;
+        const lift = 10 + Math.sin(clockSec * 2.6) * 2.5;
         ctx.fillStyle = 'rgba(40,30,22,0.14)';
         ctx.beginPath();
-        ctx.moveTo(x + w, y + h - lift - 3);
-        ctx.lineTo(x + w - lift - 5, y + h);
+        ctx.moveTo(x + w, y + h - lift - 4);
+        ctx.lineTo(x + w - lift - 6, y + h);
         ctx.lineTo(x + w, y + h);
         ctx.closePath();
         ctx.fill();
@@ -1057,57 +1138,70 @@
       ctx.restore();
     }
 
+    // Reverted full-scale studio hand gripping the left spine
     function drawStudioHand(spineX, topY, botY, bookH) {
       ctx.save();
       const flickOffset = isFlipping
-        ? Math.sin(flipPhase * 1.0) * 3 - 2.5
-        : -thumbFlick * 5.5;
+        ? Math.sin(flipPhase * 0.9) * 3.5 - 3
+        : -thumbFlick * 6;
 
-      // Palm silhouette
-      ctx.fillStyle = '#1e1915';
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath();
-      ctx.moveTo(spineX - 44, topY + 20);
-      ctx.quadraticCurveTo(spineX - 20, topY + 12, spineX - 2, topY + 18);
-      ctx.lineTo(spineX - 2, botY - 16);
-      ctx.quadraticCurveTo(spineX - 20, botY - 9, spineX - 44, botY - 19);
+      ctx.ellipse(spineX - 18, botY + 12, 34, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const handGrad = ctx.createLinearGradient(spineX - 58, topY, spineX + 14, botY);
+      handGrad.addColorStop(0, '#151210');
+      handGrad.addColorStop(0.55, '#2b241f');
+      handGrad.addColorStop(1, '#1a1613');
+
+      ctx.fillStyle = handGrad;
+      ctx.beginPath();
+      ctx.moveTo(spineX - 52, topY + 24);
+      ctx.quadraticCurveTo(spineX - 24, topY + 14, spineX - 2, topY + 20);
+      ctx.lineTo(spineX - 2, botY - 18);
+      ctx.quadraticCurveTo(spineX - 24, botY - 10, spineX - 52, botY - 22);
       ctx.closePath();
       ctx.fill();
 
-      // Index finger on top spine
-      ctx.fillStyle = '#332a24';
+      const fingerGrad = ctx.createLinearGradient(spineX - 14, topY - 10, spineX + 26, topY + 10);
+      fingerGrad.addColorStop(0, '#2c2520');
+      fingerGrad.addColorStop(1, '#3e342d');
+      ctx.fillStyle = fingerGrad;
       ctx.beginPath();
-      ctx.roundRect(spineX - 15, topY - 6, 33, 14, 7);
+      ctx.roundRect(spineX - 18, topY - 7, 38, 16, 8);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(212,185,138,0.2)';
+      ctx.strokeStyle = 'rgba(212,185,138,0.18)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
-      // Thumb flexing against bottom edge
-      ctx.fillStyle = '#3b312a';
+      const thumbGrad = ctx.createLinearGradient(spineX - 16, botY - 8, spineX + 34, botY + 12);
+      thumbGrad.addColorStop(0, '#2a231e');
+      thumbGrad.addColorStop(0.7, '#453a31');
+      thumbGrad.addColorStop(1, '#322923');
+      ctx.fillStyle = thumbGrad;
       ctx.beginPath();
-      ctx.roundRect(spineX - 15, botY - 8 + flickOffset, 40, 17, 8.5);
+      ctx.roundRect(spineX - 18, botY - 9 + flickOffset, 46, 19, 9.5);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(212,185,138,0.26)';
+      ctx.strokeStyle = 'rgba(212,185,138,0.24)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
       ctx.restore();
     }
 
     function drawEndleafReveal(foldX, topY, openPageW, bookH, botY) {
-      // Phase timings:
-      // Win: 0–0.13s hit-stop golden flash -> 0.13–0.57s cream sheet peels left -> 0.42–0.90s crest stamp & foil sheen
-      // Loss (overshoot): 0–0.44s final cream sheet slides smoothly off right edge
-      const hitStop = lastWinPerfect ? 0.13 : 0;
-      const peelRaw = Math.max(0, Math.min(1, (endClock - hitStop) / 0.44));
+      const holdDur = lastWinPerfect ? FINAL_LEAF_HOLD_SEC : 0;
+      const peelDur = lastWinPerfect ? PEEL_DURATION_SEC : 0.55;
+      const peelRaw = Math.max(0, Math.min(1, (endClock - holdDur) / peelDur));
       const peelEase = peelRaw < 0.5
         ? 4 * peelRaw * peelRaw * peelRaw
         : 1 - Math.pow(-2 * peelRaw + 2, 3) / 2;
 
-      const stampRaw = Math.max(0, Math.min(1, (endClock - (hitStop + 0.24)) / 0.28));
+      const stampRaw = Math.max(0, Math.min(1, (endClock - (holdDur + 0.20)) / 0.28));
       const stampEase = 1 - Math.pow(1 - stampRaw, 3);
-      const foilP = Math.max(0, (endClock - (hitStop + 0.22)) / 0.85);
+      const foilP = Math.max(0, (endClock - (holdDur + 0.22)) / 0.90);
 
-      // Draw revealed endleaf strictly inside the hardcover
+      // 1. Underneath winning / overshoot endleaf inside the fixed cover
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
@@ -1120,7 +1214,6 @@
         endGrad.addColorStop(0.84, '#74161b');
         endGrad.addColorStop(1, '#4b0e12');
       } else {
-        // Calmer muted burgundy on overshoot (distinct from bright win)
         endGrad.addColorStop(0, '#2b1b1d');
         endGrad.addColorStop(0.5, '#3b2124');
         endGrad.addColorStop(1, '#231416');
@@ -1128,103 +1221,171 @@
       ctx.fillStyle = endGrad;
       ctx.fillRect(foldX, topY, openPageW, bookH);
 
-      // Gold double hairline border
       ctx.strokeStyle = lastWinPerfect ? 'rgba(212,185,138,0.72)' : 'rgba(212,185,138,0.28)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(foldX + 12, topY + 12, openPageW - 24, bookH - 24);
+      ctx.strokeRect(foldX + 14, topY + 14, openPageW - 28, bookH - 28);
 
       const cx = foldX + openPageW / 2;
       const cy = topY + bookH * 0.5;
+      const titlePx = Math.min(30, Math.round(openPageW * 0.118));
 
-      // Embossed winner stamp settle
       ctx.save();
-      ctx.globalAlpha = lastWinPerfect ? stampEase : Math.min(1, peelEase * 1.3);
-      const punch = lastWinPerfect ? (1.16 - 0.16 * stampEase) : 1;
+      ctx.globalAlpha = lastWinPerfect ? stampEase : Math.min(1, peelEase * 1.25);
+      const punch = lastWinPerfect ? (1.14 - 0.14 * stampEase) : 1;
       ctx.translate(cx, cy);
       ctx.scale(punch, punch);
       ctx.translate(-cx, -cy);
 
       ctx.textAlign = 'center';
       ctx.fillStyle = lastWinPerfect ? '#d4b98a' : '#b7aba0';
-      ctx.font = '700 9.5px -apple-system, sans-serif';
-      ctx.fillText(winBadge.toUpperCase(), cx, topY + 34);
+      ctx.font = '700 10px -apple-system, sans-serif';
+      ctx.fillText(winBadge.toUpperCase(), cx, topY + 42);
 
-      // Subtle winner accent crest bar
       ctx.fillStyle = playerColorHex(winner);
-      ctx.fillRect(cx - 22, topY + 42, 44, 2);
+      ctx.fillRect(cx - 22, topY + 50, 44, 2);
 
       ctx.fillStyle = '#fbf6ec';
-      ctx.font = '700 28px Georgia, serif';
-      ctx.fillText(winTitle, cx, cy + 5);
+      ctx.font = `700 ${titlePx}px Georgia, serif`;
+      ctx.fillText(winTitle, cx, cy + 6);
 
       ctx.strokeStyle = 'rgba(212,185,138,0.42)';
       ctx.beginPath();
-      ctx.moveTo(cx - 34, cy + 20);
-      ctx.lineTo(cx + 34, cy + 20);
+      ctx.moveTo(cx - 38, cy + 22);
+      ctx.lineTo(cx + 38, cy + 22);
       ctx.stroke();
 
       ctx.fillStyle = 'rgba(243,237,226,0.85)';
-      ctx.font = '500 10.5px -apple-system, sans-serif';
-      ctx.fillText(winMeta, cx, topY + bookH - 26);
+      ctx.font = '500 11px -apple-system, sans-serif';
+      ctx.fillText(winMeta, cx, topY + bookH - 32);
       ctx.restore();
 
-      // Diagonal gold-foil sheen sweeping across the winning endleaf
-      if (lastWinPerfect && foilP > 0 && foilP < 1.2) {
+      if (lastWinPerfect && foilP > 0 && foilP < 1.25) {
         const sx = foldX + openPageW * (foilP * 1.25 - 0.2);
-        const sheen = ctx.createLinearGradient(sx - 36, topY, sx + 36, botY);
+        const sheen = ctx.createLinearGradient(sx - 38, topY, sx + 38, botY);
         sheen.addColorStop(0, 'rgba(255,236,192,0)');
         sheen.addColorStop(0.5, 'rgba(255,236,192,0.28)');
         sheen.addColorStop(1, 'rgba(255,236,192,0)');
         ctx.fillStyle = sheen;
         ctx.fillRect(foldX, topY, openPageW, bookH);
       }
-
       ctx.restore();
 
-      // Final cream leaf physically uncovering the endleaf!
+      // 2. Caught final leaf held clearly in view (0 -> 0.90s), then peeled away cleanly
       if (peelRaw < 1) {
         ctx.save();
         if (lastWinPerfect) {
-          // Cream sheet peels LEFT across the spine revealing crimson below
           const edgeX = foldX + openPageW * (1 - peelEase);
-          const curlLift = Math.sin(peelEase * Math.PI) * 24;
+          const curlLift = Math.sin(peelEase * Math.PI) * 26;
 
-          // Moving cast shadow on the newly revealed endleaf
           if (peelRaw > 0) {
-            const sh = ctx.createLinearGradient(edgeX, topY, edgeX + 24, topY);
-            sh.addColorStop(0, 'rgba(0,0,0,0.46)');
+            const sh = ctx.createLinearGradient(edgeX, topY, edgeX + 26, topY);
+            sh.addColorStop(0, 'rgba(0,0,0,0.48)');
             sh.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = sh;
-            ctx.fillRect(edgeX, topY, Math.min(24, foldX + openPageW - edgeX), bookH);
+            ctx.fillRect(edgeX, topY, Math.min(26, foldX + openPageW - edgeX), bookH);
           }
 
-          // Turning cream leaf body
-          ctx.fillStyle = '#f6f0e3';
+          // Final ivory leaf body
+          const leafGrad = ctx.createLinearGradient(foldX, topY, edgeX, botY);
+          leafGrad.addColorStop(0, '#e6dcc9');
+          leafGrad.addColorStop(0.14, '#f8f3e8');
+          leafGrad.addColorStop(0.88, '#fbf7ee');
+          leafGrad.addColorStop(1, '#ede2cf');
+          ctx.fillStyle = leafGrad;
           ctx.beginPath();
           ctx.moveTo(foldX, topY);
-          ctx.quadraticCurveTo(foldX + (edgeX - foldX) * 0.65, topY - curlLift * 0.6, edgeX, topY + 2 * peelEase);
+          ctx.quadraticCurveTo(foldX + (edgeX - foldX) * 0.65, topY - curlLift * 0.55, edgeX, topY + 2 * peelEase);
           ctx.lineTo(edgeX, botY - 2 * peelEase);
           ctx.quadraticCurveTo(foldX + (edgeX - foldX) * 0.65, botY + curlLift * 0.4, foldX, botY);
           ctx.closePath();
           ctx.fill();
 
-          // Warm golden impact flash along the right caught rim during hit-stop
-          if (endClock < hitStop) {
-            const flashAlpha = 1 - endClock / hitStop;
-            ctx.fillStyle = `rgba(255, 224, 150, ${flashAlpha * 0.55})`;
-            ctx.fillRect(foldX, topY, openPageW, bookH);
+          // During the 0.90s hold phase, render crisp final-leaf details right on the cream sheet
+          if (endClock < holdDur) {
+            const holdP = endClock / holdDur;
+            const winC = playerColorRGB(winner);
 
-            // Expanding golden catch ring at the right edge
-            const ringR = 12 + (endClock / hitStop) * 58;
-            ctx.strokeStyle = `rgba(255, 226, 152, ${flashAlpha * 0.9})`;
-            ctx.lineWidth = 2.5;
+            // Distinct crimson-gold right edge trim of the final leaf
+            const trim = ctx.createLinearGradient(foldX + openPageW - 22, topY, foldX + openPageW, topY);
+            trim.addColorStop(0, 'rgba(168,36,40,0)');
+            trim.addColorStop(1, 'rgba(168,36,40,0.42)');
+            ctx.fillStyle = trim;
+            ctx.fillRect(foldX + openPageW - 22, topY, 22, bookH);
+
+            // Gold-rimmed final-leaf frame
+            ctx.strokeStyle = 'rgba(212,185,138,0.68)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(foldX + 14, topY + 14, openPageW - 28, bookH - 28);
+
+            // Crisp bookmark ribbon
+            ctx.fillStyle = '#c93237';
             ctx.beginPath();
-            ctx.arc(foldX + openPageW - 10, cy, ringR, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.moveTo(foldX + openPageW - 32, topY);
+            ctx.lineTo(foldX + openPageW - 14, topY);
+            ctx.lineTo(foldX + openPageW - 14, topY + 24);
+            ctx.lineTo(foldX + openPageW - 23, topY + 17);
+            ctx.lineTo(foldX + openPageW - 32, topY + 24);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#a82428';
+            ctx.font = '700 10px -apple-system, sans-serif';
+            ctx.fillText('FINAL LEAF · CAUGHT', cx, topY + 48);
+
+            ctx.fillStyle = '#251a15';
+            ctx.font = `700 ${Math.min(30, Math.round(openPageW * 0.12))}px Georgia, serif`;
+            ctx.fillText(`Player ${winner}`, cx, cy + 2);
+
+            ctx.fillStyle = rgbStr(lerpRGB(winC, [40, 30, 22], 0.35), 0.95);
+            ctx.font = '600 11.5px -apple-system, sans-serif';
+            ctx.fillText(caughtNote, cx, cy + 24);
+
+            // Quiet gold progress hairline counting down before the leaf peels back
+            const pBarW = openPageW - 68;
+            ctx.fillStyle = 'rgba(59,51,43,0.14)';
+            ctx.fillRect(foldX + 34, topY + bookH - 32, pBarW, 2.5);
+            ctx.fillStyle = '#c49d5a';
+            ctx.fillRect(foldX + 34, topY + bookH - 32, pBarW * holdP, 2.5);
+
+            // Anticipation curl lifts the bottom-right corner during the final 30% of the hold
+            if (holdP > 0.68) {
+              const ant = (holdP - 0.68) / 0.32;
+              const curlSz = 10 + ant * 24;
+              ctx.fillStyle = '#7f1b20';
+              ctx.beginPath();
+              ctx.moveTo(foldX + openPageW, botY - curlSz);
+              ctx.lineTo(foldX + openPageW - curlSz, botY);
+              ctx.lineTo(foldX + openPageW, botY);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = '#e6dcc9';
+              ctx.beginPath();
+              ctx.moveTo(foldX + openPageW, botY - curlSz);
+              ctx.lineTo(foldX + openPageW - curlSz, botY);
+              ctx.lineTo(foldX + openPageW - curlSz * 0.95, botY - curlSz * 0.95);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Golden catch ring expanding smoothly on contact
+            if (endClock < 0.42) {
+              const flashA = 1 - endClock / 0.42;
+              ctx.fillStyle = `rgba(255,224,150,${flashA * 0.36})`;
+              ctx.fillRect(foldX, topY, openPageW, bookH);
+
+              const ringR = 14 + (endClock / 0.42) * 72;
+              ctx.strokeStyle = `rgba(255,224,148,${flashA * 0.9})`;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.arc(foldX + openPageW - 14, cy, ringR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
           }
         } else {
-          // Overshoot: last sheet slips RIGHT off the cover & fades away
-          const slideX = peelEase * (openPageW * 0.88 + 90);
+          // Overshoot: final sheet slides rightward off the cover
+          const slideX = peelEase * (openPageW * 0.92 + 95);
           const tilt = peelEase * 0.14;
           ctx.globalAlpha = Math.max(0, 1 - peelEase * 1.15);
           ctx.translate(foldX + slideX + openPageW * 0.5, cy + peelEase * 16);
@@ -1243,7 +1404,39 @@
 
       if (gameOver) {
         endClock += dt;
-        visualStackRatio += (0 - visualStackRatio) * Math.min(1, dt * 11);
+
+        if (lastWinPerfect) {
+          // Trigger peel sound, confetti, and winning title right as the held final leaf starts peeling
+          if (!peelSoundPlayed && endClock >= FINAL_LEAF_HOLD_SEC) {
+            peelSoundPlayed = true;
+            endTitleSwapped = true;
+            playPeelRustle();
+            syncUI();
+          }
+          if (!confettiSpawned && endClock >= FINAL_LEAF_HOLD_SEC + 0.08) {
+            confettiSpawned = true;
+            spawnVictoryConfetti(winner);
+          }
+          if (!winChimePlayed && endClock >= FINAL_LEAF_HOLD_SEC + 0.16) {
+            winChimePlayed = true;
+            playWinChime(true);
+          }
+          // Hold a crisp razor-thin final leaf edge until peel begins, then drain to 0
+          if (endClock < FINAL_LEAF_HOLD_SEC) {
+            visualStackRatio = Math.max(0.025, visualStackRatio);
+          } else {
+            visualStackRatio += (0 - visualStackRatio) * Math.min(1, dt * 10);
+          }
+        } else {
+          if (!winChimePlayed && endClock >= 0.22) {
+            winChimePlayed = true;
+            playWinChime(false);
+          }
+          visualStackRatio += (0 - visualStackRatio) * Math.min(1, dt * 10);
+        }
+      } else if (lastLeafCling > 0) {
+        // Keep a visible thin crimson/gold final leaf spine while clinging!
+        visualStackRatio = 0.028;
       } else {
         visualStackRatio = Math.max(0, pagesLeft / totalPages);
       }
@@ -1254,51 +1447,51 @@
       if (thumbFlick > 0.01) thumbFlick *= Math.pow(0.01, dt);
       else thumbFlick = 0;
 
-      if (dealSettle > 0.01) dealSettle = Math.max(0, dealSettle - dt * 3.0);
+      if (dealSettle > 0.01) dealSettle = Math.max(0, dealSettle - dt * 2.8);
 
       const ratio = gameOver ? 0 : Math.max(0, pagesLeft / totalPages);
       const progress = 1 - ratio;
       const leavesGone = Math.min(totalPages, Math.round(totalPages - pagesLeft));
       const alertColor = getAlertColor(ratio);
 
-      // Subtle ambient spotlight shifting emerald -> amber -> red
+      // Ambient spotlight shifting emerald -> amber -> pulsing crimson
       const haloAlpha = gameOver
         ? (lastWinPerfect ? 0.16 : 0.09)
-        : (ratio <= 0.25 || lastLeafCling > 0)
-        ? 0.08 + Math.abs(Math.sin(clockSec * 9)) * 0.08
-        : 0.08;
+        : (ratio <= 0.22 || lastLeafCling > 0)
+        ? 0.07 + Math.abs(Math.sin(clockSec * 9)) * 0.09
+        : 0.09;
       const haloColor = gameOver
-        ? (lastWinPerfect ? playerColorRGB(winner) : [168, 36, 40])
+        ? (lastWinPerfect ? (endClock < FINAL_LEAF_HOLD_SEC ? [212, 185, 138] : playerColorRGB(winner)) : [168, 36, 40])
         : alertColor;
       const haloGrad = ctx.createRadialGradient(
-        viewW * 0.5, viewH * 0.45, 16,
-        viewW * 0.5, viewH * 0.45, Math.min(viewW, viewH) * 0.7
+        viewW * 0.5, viewH * 0.45, 20,
+        viewW * 0.5, viewH * 0.45, Math.min(viewW, viewH) * 0.72
       );
       haloGrad.addColorStop(0, rgbStr(haloColor, haloAlpha));
       haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = haloGrad;
       ctx.fillRect(0, 0, viewW, viewH);
 
-      // Compact pocket-book proportions
-      const bookH = Math.min(viewH * 0.46, 182);
-      const maxStackW = Math.min(viewW * 0.22, 92);
-      const basePageW = Math.min(viewW * 0.54, 248);
+      // Reverted full cloth-bound book proportions
+      const bookH = Math.min(viewH * 0.54, 212);
+      const maxStackW = Math.min(viewW * 0.28, 132);
+      const basePageW = Math.min(viewW * 0.54, 290);
       const totalCoverW = maxStackW + basePageW;
 
       const breathY = isFlipping
-        ? Math.sin(clockSec * 19) * 1.2
-        : Math.sin(clockSec * 2.1) * 1.9;
-      const dealY = dealSettle * dealSettle * 16;
-      const winPunch = (gameOver && lastWinPerfect && endClock > 0.13 && endClock < 0.45)
-        ? 1 + Math.sin(((endClock - 0.13) / 0.32) * Math.PI) * 0.035
+        ? Math.sin(clockSec * 18) * 1.4
+        : Math.sin(clockSec * 2.0) * 2.1;
+      const dealY = dealSettle * dealSettle * 18;
+      const winPunch = (gameOver && lastWinPerfect && endClock > FINAL_LEAF_HOLD_SEC && endClock < FINAL_LEAF_HOLD_SEC + 0.34)
+        ? 1 + Math.sin(((endClock - FINAL_LEAF_HOLD_SEC) / 0.34) * Math.PI) * 0.032
         : 1;
       const shakeX = stackShake ? (Math.random() - 0.5) * stackShake : 0;
 
-      const coverX = Math.max(40, (viewW - totalCoverW) / 2 + 12) + shakeX;
+      const coverX = Math.max(44, (viewW - totalCoverW) / 2 + 12) + shakeX;
       const topY = (viewH - bookH) / 2 - 14 + breathY + dealY;
       const botY = topY + bookH;
 
-      const stackW = visualStackRatio <= 0.005 ? 0 : Math.max(2, maxStackW * visualStackRatio);
+      const stackW = visualStackRatio <= 0.005 ? 0 : Math.max(3, maxStackW * visualStackRatio);
       const foldX = coverX + stackW;
       const openPageW = totalCoverW - stackW;
 
@@ -1308,21 +1501,27 @@
         const cy = topY + bookH / 2;
         ctx.translate(cx, cy);
         if (winPunch !== 1) ctx.scale(winPunch, winPunch);
-        if (isFlipping) ctx.rotate(Math.sin(clockSec * 10) * 0.007);
+        if (isFlipping) ctx.rotate(Math.sin(clockSec * 9.5) * 0.008);
         ctx.translate(-cx, -cy);
       }
 
       // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.46)';
+      const shadowGrad = ctx.createRadialGradient(
+        coverX + totalCoverW * 0.52, botY + 18, 16,
+        coverX + totalCoverW * 0.52, botY + 18, totalCoverW * 0.62
+      );
+      shadowGrad.addColorStop(0, 'rgba(0,0,0,0.78)');
+      shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(coverX + totalCoverW * 0.52, botY + 15, totalCoverW * 0.54, 17, 0, 0, Math.PI * 2);
+      ctx.ellipse(coverX + totalCoverW * 0.52, botY + 16, totalCoverW * 0.56, 22, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Anchored cloth-bound hardcover frame
       const coverPad = 7;
       const coverGrad = ctx.createLinearGradient(coverX - coverPad, topY, coverX + totalCoverW, botY);
       coverGrad.addColorStop(0, '#2a1d17');
-      coverGrad.addColorStop(0.42, '#3a2820');
+      coverGrad.addColorStop(0.4, '#3a2820');
       coverGrad.addColorStop(1, '#221712');
       ctx.fillStyle = coverGrad;
       ctx.beginPath();
@@ -1331,10 +1530,10 @@
         topY - coverPad,
         totalCoverW + coverPad * 2,
         bookH + coverPad * 2,
-        [8, 13, 13, 8]
+        [8, 14, 14, 8]
       );
       ctx.fill();
-      ctx.strokeStyle = 'rgba(212,185,138,0.3)';
+      ctx.strokeStyle = 'rgba(212,185,138,0.28)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -1344,14 +1543,15 @@
         ctx.beginPath();
         ctx.moveTo(coverX, topY);
         ctx.lineTo(foldX, topY);
-        ctx.lineTo(foldX - 2.5, topY - 3.5);
-        ctx.lineTo(coverX + 2, topY - 3.5);
+        ctx.lineTo(foldX - 3, topY - 4);
+        ctx.lineTo(coverX + 2, topY - 4);
         ctx.closePath();
         ctx.fill();
 
         const stackGrad = ctx.createLinearGradient(coverX, topY, foldX, topY);
-        stackGrad.addColorStop(0, rgbStr(lerpRGB([207, 195, 174], alertColor, 0.28)));
-        stackGrad.addColorStop(0.55, '#eee5d5');
+        stackGrad.addColorStop(0, rgbStr(lerpRGB([207, 195, 174], alertColor, 0.26)));
+        stackGrad.addColorStop(0.45, '#ece4d4');
+        stackGrad.addColorStop(0.88, '#f8f4ea');
         stackGrad.addColorStop(1, '#d8ceb9');
         ctx.fillStyle = stackGrad;
         ctx.beginPath();
@@ -1367,60 +1567,57 @@
           ctx.stroke();
         }
 
-        ctx.fillStyle = rgbStr(alertColor, 0.94);
+        ctx.fillStyle = rgbStr(alertColor, 0.92);
         ctx.fillRect(coverX, topY, Math.min(3.5, stackW), bookH);
       }
 
-      // Open page during play vs choreographed peel reveal on gameOver
+      // Open page during play vs held final leaf + peel reveal on gameOver
       if (gameOver) {
         drawEndleafReveal(foldX, topY, openPageW, bookH, botY);
       } else {
         const pageGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
         pageGrad.addColorStop(0, '#ded4c2');
         pageGrad.addColorStop(0.09, '#f6f0e3');
-        pageGrad.addColorStop(0.84, '#f9f5eb');
+        pageGrad.addColorStop(0.82, '#f9f5eb');
         pageGrad.addColorStop(1, '#e7decb');
         ctx.fillStyle = pageGrad;
         ctx.beginPath();
         ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
         ctx.fill();
 
-        // Gutter shadow
-        const gutter = ctx.createLinearGradient(foldX, topY, foldX + 18, topY);
+        const gutter = ctx.createLinearGradient(foldX, topY, foldX + 20, topY);
         gutter.addColorStop(0, 'rgba(18,12,8,0.34)');
         gutter.addColorStop(1, 'rgba(18,12,8,0)');
         ctx.fillStyle = gutter;
-        ctx.fillRect(foldX, topY, 18, bookH);
+        ctx.fillRect(foldX, topY, 20, bookH);
 
-        // Right-edge alert tint
         const edgeAlpha = lastLeafCling > 0
-          ? 0.56 + Math.abs(Math.sin(clockSec * 16)) * 0.24
-          : ratio <= 0.26
-          ? 0.44
-          : ratio <= 0.48
-          ? 0.25
+          ? 0.56 + Math.abs(Math.sin(clockSec * 16)) * 0.25
+          : ratio <= 0.22
+          ? 0.42
+          : ratio <= 0.52
+          ? 0.24
           : 0.14;
-        const edgeGlow = ctx.createLinearGradient(foldX + openPageW - 28, topY, foldX + openPageW, topY);
+        const edgeGlow = ctx.createLinearGradient(foldX + openPageW - 30, topY, foldX + openPageW, topY);
         edgeGlow.addColorStop(0, rgbStr(alertColor, 0));
         edgeGlow.addColorStop(1, rgbStr(alertColor, edgeAlpha));
         ctx.fillStyle = edgeGlow;
-        ctx.fillRect(foldX + openPageW - 28, topY, 28, bookH);
+        ctx.fillRect(foldX + openPageW - 30, topY, 30, bookH);
 
-        // Colour-coded bookmark ribbon
-        ctx.fillStyle = rgbStr(alertColor, 0.92);
+        ctx.fillStyle = rgbStr(alertColor, 0.9);
         ctx.beginPath();
-        ctx.moveTo(foldX + openPageW - 28, topY);
-        ctx.lineTo(foldX + openPageW - 12, topY);
-        ctx.lineTo(foldX + openPageW - 12, topY + 20);
-        ctx.lineTo(foldX + openPageW - 20, topY + 14);
-        ctx.lineTo(foldX + openPageW - 28, topY + 20);
+        ctx.moveTo(foldX + openPageW - 32, topY);
+        ctx.lineTo(foldX + openPageW - 14, topY);
+        ctx.lineTo(foldX + openPageW - 14, topY + 22);
+        ctx.lineTo(foldX + openPageW - 23, topY + 15);
+        ctx.lineTo(foldX + openPageW - 32, topY + 22);
         ctx.closePath();
         ctx.fill();
 
         drawFlipbookScene(foldX, topY, openPageW, bookH, progress, leavesGone, alertColor);
       }
 
-      // Active curling leaves whipping left -> right
+      // Active curling sheets whipping left -> right
       for (let i = leaves.length - 1; i >= 0; i--) {
         const lf = leaves[i];
         lf.t += lf.speed * dt;
@@ -1429,47 +1626,60 @@
           continue;
         }
         const p = lf.t;
-        const ease = 1 - Math.pow(1 - p, 2.0);
+        const ease = 1 - Math.pow(1 - p, 2.1);
         const rightTipX = foldX + openPageW * (0.14 + ease * 0.90);
-        const bulge = Math.sin(p * Math.PI) * 28 * lf.curl;
+        const bulge = Math.sin(p * Math.PI) * 32 * lf.curl;
 
         ctx.save();
+        ctx.fillStyle = `rgba(12,8,5,${0.22 * (1 - p)})`;
+        ctx.beginPath();
+        ctx.moveTo(foldX, topY + 4);
+        ctx.quadraticCurveTo(rightTipX - 6, topY + 12, rightTipX - 10, botY - 4);
+        ctx.lineTo(foldX, botY - 4);
+        ctx.closePath();
+        ctx.fill();
+
+        const leafGrad = ctx.createLinearGradient(foldX, topY, rightTipX, topY);
+        leafGrad.addColorStop(0, '#ddd2be');
+        leafGrad.addColorStop(0.55, lf.isDanger ? '#f8dfdf' : '#fffdf8');
+        leafGrad.addColorStop(1, lf.isDanger ? '#ecc2c2' : '#e6dcc9');
+
         ctx.globalAlpha = Math.max(0.14, 1 - p * 0.72);
-        ctx.fillStyle = lf.isDanger ? '#f8dfdf' : '#fffdf8';
+        ctx.fillStyle = leafGrad;
         ctx.beginPath();
         ctx.moveTo(foldX, topY);
-        ctx.quadraticCurveTo(foldX + (rightTipX - foldX) * 0.65, topY - bulge * 0.55, rightTipX, topY + 5);
-        ctx.lineTo(rightTipX - 5, botY - 5);
+        ctx.quadraticCurveTo(foldX + (rightTipX - foldX) * 0.65, topY - bulge * 0.55, rightTipX, topY + 6);
+        ctx.lineTo(rightTipX - 6, botY - 6);
         ctx.quadraticCurveTo(foldX + (rightTipX - foldX) * 0.65, botY + bulge * 0.45, foldX, botY);
         ctx.closePath();
         ctx.fill();
+
         ctx.strokeStyle = 'rgba(70,56,42,0.18)';
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
       }
 
-      // Left studio hand gripping spine
       drawStudioHand(coverX - coverPad + 2, topY, botY, bookH);
       ctx.restore();
 
-      // Dust motes during flip
+      // Ambient paper dust motes
       for (let i = motes.length - 1; i >= 0; i--) {
         const m = motes[i];
         m.x += m.vx * dt;
         m.y += m.vy * dt;
-        m.life -= dt * 1.6;
+        m.life -= dt * 1.4;
         if (m.life <= 0) {
           motes.splice(i, 1);
           continue;
         }
-        ctx.fillStyle = `rgba(255,246,232,${m.life * 0.42})`;
+        ctx.fillStyle = `rgba(255,246,232,${m.life * 0.45})`;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Editorial gold/player foil confetti on win
+      // Gold/player foil confetti fired as the final leaf peels open
       for (let i = confetti.length - 1; i >= 0; i--) {
         const c = confetti[i];
         c.vy += 320 * dt;
@@ -1491,8 +1701,8 @@
         ctx.restore();
       }
 
-      // Dual-segment GONE vs LEFT bar directly below the pocket book
-      const gaugeY = botY + 32;
+      // Dual-segment GONE vs LEFT progress bar
+      const gaugeY = botY + 34;
       const goneW = totalCoverW * progress;
       const leftW = totalCoverW - goneW;
 
@@ -1521,8 +1731,8 @@
 
       ctx.font = '600 10px -apple-system, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(212,185,138,0.68)';
-      ctx.fillText(`GONE ${Math.round(progress * 100)}%`, coverX, gaugeY + 17);
+      ctx.fillStyle = 'rgba(212,185,138,0.65)';
+      ctx.fillText(`GONE ${Math.round(progress * 100)}%`, coverX, gaugeY + 18);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = gameOver
@@ -1530,12 +1740,12 @@
         : rgbStr(lerpRGB(alertColor, [255, 250, 240], 0.2), 0.95);
       ctx.fillText(
         gameOver
-          ? 'BOOK EMPTY'
+          ? (lastWinPerfect && endClock < FINAL_LEAF_HOLD_SEC ? 'FINAL LEAF' : 'BOOK EMPTY')
           : lastLeafCling > 0
-          ? 'LAST LEAF!'
+          ? 'FINAL LEAF!'
           : `${Math.round(ratio * 100)}% LEFT`,
         coverX + totalCoverW,
-        gaugeY + 17
+        gaugeY + 18
       );
     }
 
@@ -1544,7 +1754,6 @@
       lastFrameTime = now;
       clockSec += dt;
 
-      // Cooldown fill for protected NEW BOOK button (throttled DOM writes)
       if (gameOver && !newBookReady) {
         const elapsed = now - roundEndedAt;
         const pct = Math.min(100, Math.round((elapsed / NEW_BOOK_LOCK_MS) * 100));
@@ -1563,26 +1772,26 @@
       if (isFlipping && !gameOver) {
         if (pagesLeft > 0) {
           const ratio = Math.max(0, pagesLeft / totalPages);
-          // Brisk pocket-book riffle: ~17 p/s early -> ~11.5 p/s near final leaves (3–5 flips!)
-          const pagesPerSec = ratio > 0.28
-            ? 14 + (1 - ratio) * 4.5
-            : 11.5 + (ratio / 0.28) * 5.0;
+          // Reverted brisk riffle speed: ~34->48 p/s, easing down near final stretch
+          const pagesPerSec = ratio > 0.30
+            ? 34 + (1 - ratio) * 20
+            : 22 + (ratio / 0.30) * 26;
 
           const deltaPages = Math.min(pagesLeft, pagesPerSec * dt);
           pagesLeft = Math.max(0, pagesLeft - deltaPages);
           pageAccumulator += deltaPages;
           flipPhase += deltaPages;
 
-          while (pageAccumulator >= 1.0) {
-            pageAccumulator -= 1.0;
-            spawnLeaf(1 - ratio, pagesLeft <= CATCH_ZONE_LEAVES + 3);
+          while (pageAccumulator >= 1.45) {
+            pageAccumulator -= 1.45;
+            spawnLeaf(1 - ratio, pagesLeft <= CATCH_ZONE_LEAVES + 4);
             playPaperFlutter(ratio);
-            if (Math.random() < 0.35) spawnMotes(viewW * 0.56, viewH * 0.44, 1);
+            if (Math.random() < 0.32) spawnMotes(viewW * 0.56, viewH * 0.44, 1);
           }
 
           if (pagesLeft <= 0) {
             lastLeafCling = LAST_LEAF_GRACE_SEC;
-            spawnLeaf(0.9, true);
+            spawnLeaf(0.85, true);
             playPaperFlutter(0);
             syncUI();
           } else {
@@ -1591,7 +1800,7 @@
         } else {
           lastLeafCling -= dt;
           stackShake = Math.max(stackShake, 1.8);
-          if (Math.random() < dt * 7) spawnLeaf(0.6, true);
+          if (Math.random() < dt * 6) spawnLeaf(0.5, true);
 
           if (lastLeafCling <= 0) {
             concludeRound(flipper, false, 'Overshot', 0);
@@ -1672,7 +1881,6 @@
             triggerStop('voice');
           }
 
-          // Throttle meter bar DOM updates to ~20fps so audio monitoring stays snappy
           if (ts - lastMicUiAt >= 50) {
             lastMicUiAt = ts;
             const pct = Math.min(100, Math.round((rms / triggerLevel) * 85));
