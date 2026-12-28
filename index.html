@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Book Flip Stop</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #14161a;
+      color: #f4f1ea;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #1e2229;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #3a404c;
+      background: #252a33;
+      color: #f4f1ea;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #1f7a4c;
+      border-color: #2ea366;
+    }
+    .stop-zone {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #1b1e24;
+      border-bottom: 1px solid #2b303a;
+    }
+    .rotated { transform: rotate(180deg); }
+    .btn {
+      width: 100%;
+      max-width: 360px;
+      padding: 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-stop {
+      background: #d9383a;
+      color: #fff;
+    }
+    .btn-stop:disabled { opacity: 0.35; cursor: default; }
+    .btn-flip {
+      background: #2f7ae5;
+      color: #fff;
+    }
+    .btn-flip:disabled { opacity: 0.35; cursor: default; }
+    .btn-new {
+      background: #e9b949;
+      color: #14161a;
+      font-size: 16px;
+      padding: 12px 18px;
+      width: auto;
+    }
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+    }
+    .status {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      min-height: 26px;
+    }
+    .book-wrap {
+      width: 180px;
+      height: 120px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .book-stack {
+      width: 160px;
+      background: linear-gradient(90deg, #e7e1d3, #fffdf7, #dcd4c0);
+      border: 2px solid #8c6d46;
+      border-bottom: 8px solid #5c3a21;
+      border-radius: 4px 10px 6px 4px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+      transition: height 0.08s linear;
+      position: relative;
+      overflow: hidden;
+    }
+    .book-stack::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0,0,0,0.08) 0px,
+        rgba(0,0,0,0.08) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+    .flip-page {
+      position: absolute;
+      top: 4px;
+      left: 16px;
+      width: 148px;
+      height: 14px;
+      background: #fffdf7;
+      border-radius: 2px;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+    .flip-page.show {
+      opacity: 1;
+      animation: riffle 0.14s ease-out;
+    }
+    @keyframes riffle {
+      from { transform: translateY(0) rotate(0deg); opacity: 1; }
+      to { transform: translateY(-28px) rotate(-14deg); opacity: 0; }
+    }
+    .meter-wrap {
+      width: 180px;
+      height: 6px;
+      background: #2b303a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: #2ea366;
+      transition: width 0.05s linear;
+    }
+    .hint {
+      font-size: 12px;
+      color: #9ba3b0;
+      margin-top: 6px;
+    }
+    .flip-zone {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #1b1e24;
+      border-top: 1px solid #2b303a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <span id="turnLabel">Turn: P1 flips • P2 stops</span>
+    <button id="micBtn" class="pill">Enable Voice "STOP"</button>
+  </div>
+
+  <!-- Opponent Stop Zone (rotated for face-to-face play on one phone) -->
+  <div class="stop-zone rotated">
+    <button id="stopBtn" class="btn btn-stop" disabled>STOP!</button>
+  </div>
+
+  <div class="stage">
+    <div class="status" id="status">Tap HOLD TO FLIP to begin</div>
+
+    <div class="book-wrap">
+      <div class="flip-page" id="flipPage"></div>
+      <div class="book-stack" id="bookStack" style="height: 92px;"></div>
+    </div>
+
+    <div class="meter-wrap" title="Mic level">
+      <div class="meter-bar" id="meterBar"></div>
+    </div>
+    <div class="hint" id="micHint">Voice off — use STOP button or enable mic</div>
+
+    <div style="margin-top: 14px;">
+      <button id="newBtn" class="btn btn-new" style="display:none;">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Active Flipper Zone -->
+  <div class="flip-zone">
+    <button id="flipBtn" class="btn btn-flip">HOLD TO FLIP</button>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const turnLabel = document.getElementById('turnLabel');
+    const bookStack = document.getElementById('bookStack');
+    const flipPage = document.getElementById('flipPage');
+    const flipBtn = document.getElementById('flipBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const newBtn = document.getElementById('newBtn');
+    const micBtn = document.getElementById('micBtn');
+    const micHint = document.getElementById('micHint');
+    const meterBar = document.getElementById('meterBar');
+
+    let totalPages = 0;
+    let pagesLeft = 0;
+    let flipper = 1; // 1 or 2
+    let stopper = 2;
+    let isFlipping = false;
+    let gameOver = false;
+    let flipTimer = null;
+    let audioCtx = null;
+
+    // Voice state
+    let micEnabled = false;
+    let analyser = null;
+    let micData = null;
+    let micLoop = null;
+    let recognition = null;
+    const SHOUT_THRESHOLD = 0.24; // adjust up if room is noisy
+    let lastStopTrigger = 0;
+
+    function playRiffleTick(ratioLeft) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(260 + (1 - ratioLeft) * 260, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    function playThud() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function updateBookVisual() {
+      const ratio = Math.max(0, pagesLeft / totalPages);
+      const heightPx = Math.max(6, Math.round(92 * ratio));
+      bookStack.style.height = heightPx + 'px';
+    }
+
+    function animateSinglePage() {
+      flipPage.classList.remove('show');
+      void flipPage.offsetWidth;
+      flipPage.classList.add('show');
+    }
+
+    function startNewGame() {
+      totalPages = 35 + Math.floor(Math.random() * 45); // 35–79 pages
+      pagesLeft = totalPages;
+      flipper = 1;
+      stopper = 2;
+      isFlipping = false;
+      gameOver = false;
+      clearTimeout(flipTimer);
+
+      turnLabel.textContent = `Turn: P${flipper} flips • P${stopper} stops`;
+      statusEl.textContent = `P${flipper}: Hold to flip pages`;
+      flipBtn.disabled = false;
+      stopBtn.disabled = true;
+      newBtn.style.display = 'none';
+      updateBookVisual();
+    }
+
+    function scheduleNextFlip() {
+      if (!isFlipping || gameOver) return;
+
+      pagesLeft--;
+      const ratio = pagesLeft / totalPages;
+      updateBookVisual();
+      animateSinglePage();
+      playRiffleTick(ratio);
+
+      if (pagesLeft <= 0) {
+        finishGame(flipper, `Overshot! P${stopper} was too late — P${flipper} wins!`);
+        return;
+      }
+
+      // Starts calm, gets faster as the stack gets thin
+      const delay = Math.max(68, Math.round(80 + ratio * 150));
+      flipTimer = setTimeout(scheduleNextFlip, delay);
+    }
+
+    function startFlipping() {
+      if (gameOver || isFlipping) return;
+      initAudio();
+      isFlipping = true;
+      stopBtn.disabled = false;
+      statusEl.textContent = `Flipping... P${stopper}, call STOP!`;
+      scheduleNextFlip();
+    }
+
+    function triggerStop(source = 'button') {
+      const now = Date.now();
+      if (!isFlipping || gameOver || now - lastStopTrigger < 300) return;
+      lastStopTrigger = now;
+
+      isFlipping = false;
+      clearTimeout(flipTimer);
+      stopBtn.disabled = true;
+      playThud();
+
+      if (pagesLeft === 1) {
+        finishGame(stopper, `PERFECT STOP (${source})! P${stopper} wins on the last page!`);
+        return;
+      }
+
+      // Swap roles for the next turn
+      const prevFlipper = flipper;
+      flipper = stopper;
+      stopper = prevFlipper;
+      turnLabel.textContent = `Turn: P${flipper} flips • P${stopper} stops`;
+      statusEl.textContent = `STOP (${source})! Swap: P${flipper} flips now`;
+    }
+
+    function finishGame(winner, message) {
+      gameOver = true;
+      isFlipping = false;
+      clearTimeout(flipTimer);
+      flipBtn.disabled = true;
+      stopBtn.disabled = true;
+      playThud();
+      statusEl.textContent = message;
+      turnLabel.textContent = `Winner: P${winner}`;
+      newBtn.style.display = 'inline-block';
+    }
+
+    // Touch & mouse controls for flipping
+    flipBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startFlipping();
+    });
+    stopBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerStop('button');
+    });
+    newBtn.addEventListener('click', startNewGame);
+
+    // Optional mic loudness + speech trigger
+    async function enableMic() {
+      initAudio();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const source = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        micData = new Uint8Array(analyser.frequencyBinCount);
+        micEnabled = true;
+        micBtn.classList.add('active');
+        micBtn.textContent = 'Voice "STOP": ON';
+        micHint.textContent = 'Say STOP loudly to trigger';
+
+        const checkVolume = () => {
+          if (!micEnabled) return;
+          analyser.getByteTimeDomainData(micData);
+          let sumSq = 0;
+          for (let i = 0; i < micData.length; i++) {
+            const v = (micData[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / micData.length);
+          const pct = Math.min(100, Math.round(rms * 300));
+          meterBar.style.width = pct + '%';
+          meterBar.style.background = rms > SHOUT_THRESHOLD ? '#d9383a' : '#2ea366';
+
+          if (rms > SHOUT_THRESHOLD && isFlipping) {
+            triggerStop('voice');
+          }
+          micLoop = requestAnimationFrame(checkVolume);
+        };
+        checkVolume();
+
+        // Optional keyword fallback on browsers that support SpeechRecognition
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          recognition = new SR();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = 'en-IN';
+          recognition.onresult = (event) => {
+            const latest = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            if (latest.includes('stop') && isFlipping) {
+              triggerStop('voice');
+            }
+          };
+          recognition.onerror = () => {};
+          recognition.onend = () => {
+            if (micEnabled) try { recognition.start(); } catch (_) {}
+          };
+          recognition.start();
+        }
+      } catch (err) {
+        micHint.textContent = 'Mic blocked — button mode still works';
+      }
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!micEnabled) {
+        enableMic();
+      } else {
+        micEnabled = false;
+        cancelAnimationFrame(micLoop);
+        if (recognition) try { recognition.stop(); } catch (_) {}
+        meterBar.style.width = '0%';
+        micBtn.classList.remove('active');
+        micBtn.textContent = 'Enable Voice "STOP"';
+        micHint.textContent = 'Voice off — use STOP button or enable mic';
+      }
+    });
+
+    startNewGame();
+  </script>
+</body>
+</html>
