@@ -1953,21 +1953,21 @@
         dareText.textContent = roundDare;
       } else {
         // Solo VS Challenger
-        if (winner === 1) {
+                 if (winner === 1) {
           resStickerBtn.textContent = wonSticker.emoji;
-          resHeadline.textContent = `👑 ${displayP1Name()} Beat ${rival.name}!`;
-          resSub.textContent = endReason === 'caught'
-            ? (isNewSticker ? `Star Zone Catch · New ${wonSticker.name}! ✨` : `Awesome Star Zone Catch! ⭐`)
+          resHeadline.textContent = `👑 ${displayP1Name()} Wins!`;
+          resSub.textContent = newlyUnlockedRival
+            ? `🏆 Unlocked ${newlyUnlockedRival.emoji} ${newlyUnlockedRival.name}!`
+            : endReason === 'caught'
+            ? (isNewSticker ? `New ${wonSticker.name} Sticker! ✨` : `Caught the Star Zone! ⭐`)
             : `${rival.name} zoomed past! 🤪`;
 
-          trophyBox.style.display = 'flex';
-          if (newlyUnlockedRival) {
-            trophyTitle.textContent = `🏆 ${rival.emoji} Crown Won! New Rival Unlocked!`;
-            trophySub.textContent = `Up Next: ${newlyUnlockedRival.emoji} ${newlyUnlockedRival.name}`;
-          } else if (beatenRivals.length >= CHALLENGERS.length) {
-            trophyTitle.textContent = `👑 GRAND CHAMPION (${beatenRivals.length}/${CHALLENGERS.length} Crowns!)`;
-            trophySub.textContent = `Tap ${wonSticker.emoji} for sparkles or rematch any rival!`;
-          } else {
+          trophyBox.style.display = 'none';
+          dareBox.style.display = 'flex';
+          dareKicker.textContent = `🎭 SILLY DARE!`;
+          dareText.textContent = roundDare;
+        }
+         else {
             trophyTitle.textContent = `🏆 ${rival.emoji} ${rival.name} Defeated!`;
             trophySub.textContent = `Tap ${wonSticker.emoji} for magic sparkles!`;
           }
