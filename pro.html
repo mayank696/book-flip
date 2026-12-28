@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Riffle Pro — Book Flip Stop</title>
+  <style>
+    :root {
+      --bg: #0b0a09;
+      --border: rgba(212, 185, 138, 0.16);
+      --gold: #d4b98a;
+      --gold-bright: #ebd197;
+      --gold-dim: rgba(212, 185, 138, 0.58);
+      --ivory: #f3ede2;
+      --muted: #8f877c;
+      --p1: #6ca8f2;
+      --p1-soft: rgba(108, 168, 242, 0.15);
+      --p2: #bc92e6;
+      --p2-soft: rgba(188, 146, 230, 0.15);
+      --safe: #33a372;
+      --watch: #dfa032;
+      --alert: #d94146;
+      --serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+      touch-action: none;
+    }
+    input {
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
+    }
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--ivory);
+      font-family: var(--sans);
+      touch-action: none;
+    }
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+
+    /* Top utility strip */
+    .utility-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      z-index: 20;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      font-family: var(--serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.94;
+      padding-left: 2px;
+      flex-shrink: 0;
+    }
+    .pro-tag {
+      font-family: var(--sans);
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 1.5px 4.5px;
+      border-radius: 4px;
+      background: rgba(212, 185, 138, 0.18);
+      border: 1px solid rgba(212, 185, 138, 0.42);
+      color: var(--gold-bright);
+      vertical-align: middle;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mode-seg {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+    .mode-opt {
+      padding: 4px 7px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .mode-opt.active {
+      background: rgba(212, 185, 138, 0.22);
+      color: var(--gold-bright);
+    }
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-pill.active {
+      border-color: rgba(212, 185, 138, 0.56);
+      color: var(--gold);
+      background: rgba(212, 185, 138, 0.09);
+    }
+    .top-pill.arcade-link {
+      text-decoration: none;
+      border-color: rgba(244, 143, 177, 0.52);
+      color: #ffb8d0;
+      background: rgba(244, 143, 177, 0.12);
+    }
+    .mic-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      background: #554f47;
+    }
+    .top-pill.active .mic-dot { background: var(--gold); }
+    .top-pill.hot .mic-dot { background: var(--alert); transform: scale(1.45); }
+
+    /* Compact Settings Popover */
+    .settings-popover {
+      position: absolute;
+      top: calc(max(10px, env(safe-area-inset-top)) + 42px);
+      right: 14px;
+      width: 262px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(22, 19, 16, 0.98);
+      border: 1px solid rgba(212, 185, 138, 0.34);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+      z-index: 40;
+    }
+    .settings-popover.open { display: flex; }
+    .set-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .set-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .set-row.two { grid-template-columns: 1fr 1fr; }
+    .set-chip {
+      padding: 7px 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .set-chip.active {
+      background: rgba(212, 185, 138, 0.22);
+      border-color: rgba(212, 185, 138, 0.68);
+      color: var(--gold-bright);
+    }
+    .set-guide-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 185, 138, 0.28);
+      background: rgba(212, 185, 138, 0.08);
+      color: var(--gold-bright);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* Player / Solo Status Cards */
+    .players-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .p-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 0.58;
+      will-change: transform, opacity;
+      min-width: 0;
+    }
+    .p-card.editable { cursor: pointer; }
+    .p-card.acting {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+    .p-card.p1.acting {
+      background: var(--p1-soft);
+      border-color: rgba(108, 168, 242, 0.78);
+      box-shadow: 0 0 0 1px rgba(108, 168, 242, 0.2), 0 6px 20px rgba(108, 168, 242, 0.16);
+    }
+    .p-card.p2.acting {
+      background: var(--p2-soft);
+      border-color: rgba(188, 146, 230, 0.78);
+      box-shadow: 0 0 0 1px rgba(188, 146, 230, 0.2), 0 6px 20px rgba(188, 146, 230, 0.16);
+    }
+    .p-card.solo-stat {
+      opacity: 0.94;
+      background: rgba(212, 185, 138, 0.05);
+      border-color: rgba(212, 185, 138, 0.24);
+    }
+    .p-card.won {
+      opacity: 1;
+      background: rgba(212, 185, 138, 0.14);
+      border-color: rgba(235, 209, 151, 0.9);
+      box-shadow: 0 0 0 1px rgba(235, 209, 151, 0.4), 0 8px 26px rgba(212, 185, 138, 0.26);
+    }
+    .p-card.lost-slip {
+      opacity: 0.88;
+      background: rgba(217, 65, 70, 0.12);
+      border-color: rgba(217, 65, 70, 0.55);
+    }
+    .p-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding-right: 6px;
+    }
+    .p-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .p-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .p-card.p1 .p-dot { background: var(--p1); }
+    .p-card.p2 .p-dot { background: var(--p2); }
+    .p-card.solo-stat .p-dot { background: var(--gold); }
+    .p-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-role {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-card.p1.acting .p-role { color: var(--p1); }
+    .p-card.p2.acting .p-role { color: var(--p2); }
+    .p-card.solo-stat .p-role { color: var(--gold-dim); }
+    .p-card.won .p-role { color: var(--gold-bright); }
+    .p-card.lost-slip .p-role { color: #ef6d71; }
+    .p-score {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ivory);
+      flex-shrink: 0;
+    }
+
+    /* Main studio stage */
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 22px;
+      background: radial-gradient(ellipse 85% 65% at 50% 48%, #201c18 0%, #110f0d 64%, #0c0b0a 100%);
+      border: 1.5px solid var(--border);
+      padding: 14px 10px 12px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+    .stage.stage-heat {
+      border-color: rgba(223, 160, 50, 0.42);
+      box-shadow: inset 0 0 36px rgba(223, 160, 50, 0.09);
+    }
+    .stage.flash-win {
+      border-color: rgba(235, 209, 151, 0.88);
+      box-shadow: inset 0 0 48px rgba(235, 209, 151, 0.18), 0 0 32px rgba(212, 185, 138, 0.24);
+    }
+    .stage.flash-overshoot {
+      border-color: rgba(217, 65, 70, 0.85);
+      box-shadow: inset 0 0 48px rgba(217, 65, 70, 0.22), 0 0 28px rgba(217, 65, 70, 0.2);
+    }
+    .stage-header {
+      text-align: center;
+      z-index: 2;
+      pointer-events: none;
+      width: 100%;
+    }
+    .alert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(51, 163, 114, 0.14);
+      border: 1px solid rgba(51, 163, 114, 0.42);
+      color: #63d4a0;
+      margin-bottom: 5px;
+    }
+    .alert-chip .chip-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .status-line {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ivory);
+      min-height: 27px;
+    }
+    .canvas-wrap {
+      width: 100%;
+      flex: 1;
+      min-height: 230px;
+      position: relative;
+    }
+    canvas#bookCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .acoustic-bar {
+      width: 130px;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      opacity: 0;
+    }
+    .acoustic-bar.visible { opacity: 1; }
+    .acoustic-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+    }
+
+    /* Zero-lag action dock */
+    .controls-dock {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .action-btn {
+      width: 100%;
+      height: 78px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      will-change: transform;
+    }
+    .action-btn:active { transform: scale(0.975); }
+    .action-btn.hidden-pause {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .btn-player-tag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+    }
+    .btn-label {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .btn-sub {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .state-flip {
+      background: linear-gradient(180deg, #211d18 0%, #15120f 100%);
+      border-color: rgba(212, 185, 138, 0.36);
+      color: var(--ivory);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .state-stop {
+      background: linear-gradient(180deg, #b8292e 0%, #7d1519 100%);
+      border-color: rgba(255, 150, 150, 0.45);
+      color: #fff8f2;
+      box-shadow: 0 10px 30px rgba(184, 41, 46, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Separate protected Play Again + Share Flex bar */
+    .new-book-wrap {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .round-ended-note {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      text-align: center;
+    }
+    .end-actions-row {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .new-book-btn {
+      position: relative;
+      flex: 1;
+      height: 54px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 185, 138, 0.35);
+      background: rgba(212, 185, 138, 0.08);
+      color: var(--gold-dim);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      overflow: hidden;
+      cursor: not-allowed;
+    }
+    .new-book-btn.ready {
+      background: linear-gradient(180deg, #dfc596 0%, #b9975e 100%);
+      border-color: rgba(255, 240, 210, 0.65);
+      color: #15110d;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(212, 185, 138, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .new-book-btn.ready:active { transform: scale(0.97); }
+    .cooldown-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(212, 185, 138, 0.22);
+      pointer-events: none;
+    }
+    .new-book-btn.ready .cooldown-bar { opacity: 0; }
+    .new-book-text {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .share-btn {
+      height: 54px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 185, 138, 0.42);
+      background: rgba(212, 185, 138, 0.1);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .share-btn:active { transform: scale(0.96); }
+
+    /* Translucent Guide & Player Names Overlay Cards */
+    .guide-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(11, 10, 9, 0.68);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .guide-overlay.open {
+      display: flex;
+    }
+    .guide-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 20px 18px 18px;
+      border-radius: 20px;
+      background: rgba(24, 20, 17, 0.92);
+      border: 1px solid rgba(212, 185, 138, 0.36);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .guide-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      text-align: center;
+    }
+    .guide-title {
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--ivory);
+      text-align: center;
+      margin: -8px 0 0;
+    }
+    .guide-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .guide-item {
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(212, 185, 138, 0.12);
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(243, 237, 226, 0.86);
+    }
+    .guide-item strong {
+      display: block;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 2px;
+    }
+    .guide-cta {
+      width: 100%;
+      height: 48px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 240, 210, 0.55);
+      background: linear-gradient(180deg, #dfc596 0%, #b9975e 100%);
+      color: #15110d;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(212, 185, 138, 0.24);
+    }
+    .guide-cta:active { transform: scale(0.97); }
+    .name-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .name-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 4px;
+    }
+    .name-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 185, 138, 0.34);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ivory);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-field input:focus {
+      border-color: var(--gold-bright);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="utility-bar">
+      <div class="brand">Riffle <span class="pro-tag">PRO</span></div>
+      <div class="top-actions">
+        <div class="mode-seg">
+          <button class="mode-opt active" id="modeSoloBtn" type="button">Solo</button>
+          <button class="mode-opt" id="mode2pBtn" type="button">2P</button>
+        </div>
+        <button class="top-pill active" id="thickPill" type="button">Med</button>
+        <button class="top-pill active" id="rulesBtn" type="button">6p ▾</button>
+        <button class="top-pill" id="micBtn" type="button">
+          <span class="mic-dot"></span>
+          <span id="micBtnText">Mic</span>
+        </button>
+        <a class="top-pill arcade-link" href="index.html">Arcade</a>
+      </div>
+    </div>
+
+    <!-- Configurable Rules Popover -->
+    <div class="settings-popover" id="settingsPopover">
+      <div class="set-group">
+        <div class="set-label">Book Thickness</div>
+        <div class="set-row" id="thickRow">
+          <button class="set-chip" data-thick="thin" type="button">Thin</button>
+          <button class="set-chip active" data-thick="med" type="button">Med</button>
+          <button class="set-chip" data-thick="thick" type="button">Thick</button>
+          <button class="set-chip" data-thick="mix" type="button">Mix</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-label">Winning Window (Last Pages)</div>
+        <div class="set-row" id="catchRow">
+          <button class="set-chip" data-catch="1" type="button">1p</button>
+          <button class="set-chip" data-catch="2" type="button">2p</button>
+          <button class="set-chip" data-catch="4" type="button">4p</button>
+          <button class="set-chip active" data-catch="6" type="button">6p</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <div class="set-label">Flip Pace</div>
+        <div class="set-row two" id="speedRow">
+          <button class="set-chip active" data-speed="dynamic" type="button">Dynamic</button>
+          <button class="set-chip" data-speed="steady" type="button">Steady</button>
+        </div>
+      </div>
+      <button class="set-guide-btn" id="openNamesBtn" type="button">✎ &nbsp;Player Names</button>
+      <button class="set-guide-btn" id="openGuideBtn" type="button">? &nbsp;How to Play</button>
+    </div>
+
+    <div class="players-bar">
+      <div class="p-card p1 acting" id="p1Card">
+        <div class="p-left">
+          <div class="p-title-row">
+            <span class="p-dot"></span>
+            <span class="p-name" id="p1Name">Score</span>
+          </div>
+          <span class="p-role" id="p1Role">Best 0</span>
+        </div>
+        <div class="p-score" id="p1Score">0</div>
+      </div>
+      <div class="p-card p2 solo-stat" id="p2Card">
+        <div class="p-left">
+          <div class="p-title-row">
+            <span class="p-dot"></span>
+            <span class="p-name" id="p2Name">Streak</span>
+          </div>
+          <span class="p-role" id="p2Role">Best 0</span>
+        </div>
+        <div class="p-score" id="p2Score">0</div>
+      </div>
+    </div>
+
+    <div class="stage" id="stageBox">
+      <div class="stage-header">
+        <div class="alert-chip" id="alertChip">
+          <span class="chip-dot"></span>
+          <span id="alertChipText">Fresh Book · Safe</span>
+        </div>
+        <div class="status-line" id="statusLine">Auto-flip ready. Catch the last 6p.</div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="bookCanvas"></canvas>
+      </div>
+
+      <div class="acoustic-bar" id="acousticBar">
+        <div class="acoustic-fill" id="acousticFill"></div>
+      </div>
+    </div>
+
+    <div class="controls-dock">
+      <button class="action-btn state-flip" id="actionBtn" type="button">
+        <span class="btn-player-tag" id="btnPlayerTag"></span>
+        <span class="btn-label" id="btnLabel">START AUTO-FLIP</span>
+        <span class="btn-sub" id="btnSub">Tap or press Space · Fewer stops = S+ grade</span>
+      </button>
+
+      <div class="new-book-wrap" id="newBookWrap">
+        <div class="round-ended-note" id="roundEndedNote">Round Complete</div>
+        <div class="end-actions-row">
+          <button class="new-book-btn" id="newBookBtn" type="button" disabled>
+            <span class="cooldown-bar" id="cooldownBar"></span>
+            <span class="new-book-text" id="newBookText">Result Locked…</span>
+          </button>
+          <button class="share-btn" id="shareBtn" type="button">Share</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- First-Visit & On-Demand Translucent User Guide -->
+    <div class="guide-overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-label="How to Play Riffle Pro">
+      <div class="guide-card" id="guideCard">
+        <div class="guide-kicker">Quick Guide</div>
+        <h2 class="guide-title">How to Play Riffle Pro</h2>
+        <ul class="guide-list">
+          <li class="guide-item">
+            <strong>Catch the Final Pages</strong>
+            Stop inside the target window (default 6 pages, adjustable via <b>6p ▾</b>). Watch for momentum—1 to 2 extra pages slide under your thumb after you tap or press <b>Space</b>.
+          </li>
+          <li class="guide-item">
+            <strong>Solo Mode (Ranks &amp; Streaks)</strong>
+            Auto-flips at dynamic speeds. Catch the edge in fewer stops to earn <b>S+</b> precision seals, beat your personal best, and unlock special chapters like <b>Golden Volume</b> and <b>Phantom Pace</b>.
+          </li>
+          <li class="guide-item">
+            <strong>2-Player Mode</strong>
+            Switch to <b>2P</b> to alternate turns—one flips, the other taps or shouts <b>STOP</b> (enable Mic). Overshoot zero and your opponent takes the point.
+          </li>
+        </ul>
+        <button class="guide-cta" id="closeGuideBtn" type="button">Got It</button>
+      </div>
+    </div>
+
+    <!-- Player Names Modal (P2-only on first 2P switch, or Both when editing) -->
+    <div class="guide-overlay" id="namesOverlay" role="dialog" aria-modal="true" aria-label="Player Names">
+      <div class="guide-card" id="namesCard">
+        <div class="guide-kicker" id="namesKicker">2-Player Setup</div>
+        <h2 class="guide-title" id="namesTitle">Who Is Playing?</h2>
+        <div class="name-inputs">
+          <div class="name-field" id="p1Field">
+            <label for="p1Input">Player 1 Name</label>
+            <input id="p1Input" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" />
+          </div>
+          <div class="name-field" id="p2Field">
+            <label for="p2Input">Player 2 Name</label>
+            <input id="p2Input" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" />
+          </div>
+        </div>
+        <button class="guide-cta" id="saveNamesBtn" type="button">Save Names</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Strict iOS Safari double-tap & pinch zoom lockout (keeps inputs, links, share, and name modal native)
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('touchstart', (e) => {
+      if (e.target.closest('input, a, #namesOverlay, #shareBtn')) return;
+      unlockAudio();
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    let lastTouchEndAt = 0;
+    document.addEventListener('touchend', (e) => {
+      if (e.target.closest('input, a, #namesOverlay, #shareBtn')) return;
+      const now = Date.now();
+      if (now - lastTouchEndAt <= 400) e.preventDefault();
+      lastTouchEndAt = now;
+    }, { passive: false });
+
+    const stageBox = document.getElementById('stageBox');
+    const canvas = document.getElementById('bookCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const modeSoloBtn = document.getElementById('modeSoloBtn');
+    const mode2pBtn = document.getElementById('mode2pBtn');
+    const thickPill = document.getElementById('thickPill');
+    const rulesBtn = document.getElementById('rulesBtn');
+    const settingsPopover = document.getElementById('settingsPopover');
+    const thickRow = document.getElementById('thickRow');
+    const catchRow = document.getElementById('catchRow');
+    const speedRow = document.getElementById('speedRow');
+    const p1Card = document.getElementById('p1Card');
+    const p2Card = document.getElementById('p2Card');
+    const p1Name = document.getElementById('p1Name');
+    const p2Name = document.getElementById('p2Name');
+    const p1Role = document.getElementById('p1Role');
+    const p2Role = document.getElementById('p2Role');
+    const p1ScoreEl = document.getElementById('p1Score');
+    const p2ScoreEl = document.getElementById('p2Score');
+    const alertChip = document.getElementById('alertChip');
+    const alertChipText = document.getElementById('alertChipText');
+    const statusLine = document.getElementById('statusLine');
+    const actionBtn = document.getElementById('actionBtn');
+    const btnPlayerTag = document.getElementById('btnPlayerTag');
+    const btnLabel = document.getElementById('btnLabel');
+    const btnSub = document.getElementById('btnSub');
+    const newBookWrap = document.getElementById('newBookWrap');
+    const roundEndedNote = document.getElementById('roundEndedNote');
+    const newBookBtn = document.getElementById('newBookBtn');
+    const cooldownBar = document.getElementById('cooldownBar');
+    const newBookText = document.getElementById('newBookText');
+    const shareBtn = document.getElementById('shareBtn');
+    const micBtn = document.getElementById('micBtn');
+    const micBtnText = document.getElementById('micBtnText');
+    const acousticBar = document.getElementById('acousticBar');
+    const acousticFill = document.getElementById('acousticFill');
+    const guideOverlay = document.getElementById('guideOverlay');
+    const guideCard = document.getElementById('guideCard');
+    const openGuideBtn = document.getElementById('openGuideBtn');
+    const closeGuideBtn = document.getElementById('closeGuideBtn');
+    const GUIDE_STORAGE_KEY = 'riffle_guide_seen_v1';
+
+    const namesOverlay = document.getElementById('namesOverlay');
+    const namesCard = document.getElementById('namesCard');
+    const namesKicker = document.getElementById('namesKicker');
+    const namesTitle = document.getElementById('namesTitle');
+    const p1Field = document.getElementById('p1Field');
+    const p2Field = document.getElementById('p2Field');
+    const openNamesBtn = document.getElementById('openNamesBtn');
+    const saveNamesBtn = document.getElementById('saveNamesBtn');
+    const p1Input = document.getElementById('p1Input');
+    const p2Input = document.getElementById('p2Input');
+
+    // Shared custom player names (synced with index.html)
+    let playerNames = {
+      1: (localStorage.getItem('riffle_p1_name') || '').trim() || 'Player 1',
+      2: (localStorage.getItem('riffle_p2_name') || '').trim() || 'Player 2'
+    };
+    let p2AskedThisSession = false;
+    let namesModalScope = 'both'; // 'p2-only' | 'both'
+
+    function pName(num) {
+      return playerNames[num] || `Player ${num}`;
+    }
+
+    // Thickness presets
+    const THICK_PRESETS = {
+      thin:  { label: 'Thin',  min: 48,  extra: 26, stackScale: 0.58 },
+      med:   { label: 'Med',   min: 112, extra: 48, stackScale: 0.82 },
+      thick: { label: 'Thick', min: 185, extra: 70, stackScale: 1.00 }
+    };
+    const THICK_CYCLE = ['thin', 'med', 'thick', 'mix'];
+
+    // High-level chapter modifiers (unlock organically as streak/match heats up)
+    const CHAPTER_MODS = {
+      normal: { name: '',              short: '' },
+      golden: { name: 'Golden Volume', short: '★ 2X GOLD' },
+      ghost:  { name: 'Phantom Pace',  short: 'PHANTOM' },
+      turbo:  { name: 'Turbo Finish',  short: 'TURBO' },
+      heavy:  { name: 'Heavy Stock',   short: 'HEAVY SLIDE' }
+    };
+
+    // Configurable settings (Solo by default!)
+    let gameMode = 'solo';            // 'solo' | '2p'
+    let thicknessSetting = 'med';     // 'thin' | 'med' | 'thick' | 'mix'
+    let activeThicknessKey = 'med';   // resolved preset for current book
+    let catchWindowPages = 6;         // Default: last 6 pages (configurable: 1, 2, 4, 6)
+    let dynamicSpeedEnabled = true;
+
+    // Physics constants
+    const FINAL_PHASE_START = 0.75;
+    const TAP_BOUNCE_MS = 55;
+    const VOICE_MUTE_AFTER_FLIP_MS = 260;
+    const PLAY_AGAIN_LOCK_MS = 1150;
+
+    // Persistent personal bests for Solo hook
+    let soloBestPoints = 0;
+    let soloBestStreak = 0;
+    try {
+      soloBestPoints = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_pts') || '0', 10) || 0);
+      soloBestStreak = Math.max(0, parseInt(localStorage.getItem('riffle_pro_best_streak') || '0', 10) || 0);
+    } catch (_) {}
+
+    // Scores, progression & adaptive mercy-lag tracking
+    let scores = { 1: 0, 2: 0 };
+    let twoPRoundsPlayed = 0;
+    let twoPWinStreak = { 1: 0, 2: 0 };
+    let twoPLossStreak = { 1: 0, 2: 0 };
+    let twoPMercyThreshold = { 1: 2, 2: 2 };
+    let twoPMercyWinsLeft = { 1: 0, 2: 0 };
+
+    let soloPoints = 0;
+    let soloStreak = 0;
+    let soloLossStreak = 0;
+    let soloMercyThreshold = 2 + Math.floor(Math.random() * 2);
+    let soloMercyWinsLeft = 0;
+    let soloStopsUsed = 0;
+    let soloCurrentPauseDur = 0.95;
+
+    // Active book challenge state
+    let activeMod = 'normal';
+    let mercyClingLeft = 0;
+
+    // Round state
+    let totalPages = 135;
+    let pagesLeft = 135;
+    let flipper = 1;
+    let stopper = 1;
+    let isFlipping = false;
+    let isCoasting = false;
+    let coastPagesLeft = 0;
+    let coastVelocity = 0;
+    let coastSource = 'tap';
+    let currentPagesPerSec = 32;
+    let soloPauseLeft = 0;
+    let gameOver = false;
+    let endOutcome = 'none';          // 'win' | 'overshoot'
+    let winner = 0;
+    let slippedPlayer = 0;
+    let winTitle = '';
+    let winMeta = '';
+    let winBadge = '';
+    let winBonusLine = '';
+    let winGrade = '';                // 'S+' | 'S' | 'A' | 'B'
+    let isNewRecord = false;
+    let lastWinMargin = 0;
+
+    // Dynamic speed oscillator
+    let dynSpeedMult = 1.0;
+    let dynTargetMult = 1.0;
+    let dynNextShiftIn = 0.55;
+    let dynPaceTag = 'steady';
+
+    // Cached layout & animation timers
+    let viewW = 360;
+    let viewH = 260;
+    let lastFrameTime = performance.now();
+    let clockSec = 0;
+    let flipStartTime = 0;
+    let lastActionTime = 0;
+    let pageAccumulator = 0;
+    let flipPhase = 0;
+    let endClock = 0;
+    let dealSettle = 0;
+    let stackShake = 0;
+    let thumbFlick = 0;
+    let roundEndedAt = 0;
+    let playAgainReady = false;
+
+    // Throttled DOM diff keys
+    let lastAlertKey = '';
+    let lastCooldownStep = -1;
+    let lastMicUiAt = 0;
+
+    const leaves = [];
+    const motes = [];
+    const confetti = [];
+    const winSparkles = [];
+
+    // Audio engine (bulletproof iOS Safari tab-return recovery)
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let audioUnlocked = false;
+    let needsAudioReunlock = false;
+    let lastSoundAt = 0;
+
+    // Voice engine
+    let micEnabled = false;
+    let micStream = null;
+    let analyser = null;
+    let micData = null;
+    let micRaf = null;
+    let recognition = null;
+    let ambientFloor = 0.03;
+
+    const SAFE_RGB = [51, 163, 114];
+    const WATCH_RGB = [223, 160, 50];
+    const ALERT_RGB = [217, 65, 70];
+
+    function lerpRGB(c1, c2, t) {
+      const k = t < 0 ? 0 : t > 1 ? 1 : t;
+      return [
+        Math.round(c1[0] + (c2[0] - c1[0]) * k),
+        Math.round(c1[1] + (c2[1] - c1[1]) * k),
+        Math.round(c1[2] + (c2[2] - c1[2]) * k)
+      ];
+    }
+
+    function getAlertColor(ratio) {
+      if (ratio >= 0.50) return lerpRGB(WATCH_RGB, SAFE_RGB, (ratio - 0.50) / 0.50);
+      return lerpRGB(ALERT_RGB, WATCH_RGB, (ratio - 0.14) / 0.36);
+    }
+
+    function rgbStr(c, a = 1) {
+      return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    }
+
+    function playerColorHex(p) {
+      if (gameMode === 'solo') return '#ebd197';
+      return p === 1 ? '#6ca8f2' : '#bc92e6';
+    }
+
+    function isMercyActive() {
+      if (gameMode === 'solo') return soloMercyWinsLeft > 0;
+      return twoPMercyWinsLeft[stopper] > 0;
+    }
+
+    function getHeatLevel() {
+      if (gameMode === 'solo') return soloStreak;
+      return Math.max(twoPWinStreak[1], twoPWinStreak[2]) + Math.floor(twoPRoundsPlayed / 3);
+    }
+
+    function getSoloRankTitle(streak) {
+      if (streak >= 7) return 'Legend';
+      if (streak >= 5) return 'Master';
+      if (streak >= 3) return 'Riffle Ace';
+      if (streak >= 2) return 'Sharp';
+      return '';
+    }
+
+    function computeWinGrade(marginPages, stopsUsed) {
+      if (marginPages <= 1 || (gameMode === 'solo' && stopsUsed === 1 && marginPages <= 2)) return 'S+';
+      if (marginPages <= 2 || (gameMode === 'solo' && stopsUsed === 1)) return 'S';
+      if (marginPages <= 4) return 'A';
+      return 'B';
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      viewW = Math.max(1, rect.width);
+      viewH = Math.max(1, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function applyAudioSession() {
+      if ('audioSession' in navigator) {
+        try {
+          navigator.audioSession.type = micEnabled ? 'play-and-record' : 'playback';
+        } catch (_) {}
+      }
+    }
+
+    function createFreshAudioContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (audioCtx && audioCtx.state !== 'closed') {
+        try { audioCtx.close(); } catch (_) {}
+      }
+      audioCtx = new AC();
+      lastSoundAt = 0;
+      const len = Math.floor(audioCtx.sampleRate * 0.35);
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      audioCtx.onstatechange = () => {
+        if (audioCtx && audioCtx.state !== 'running') {
+          needsAudioReunlock = true;
+        }
+      };
+
+      if (micEnabled && micStream) {
+        if (micStream.active) {
+          try {
+            const source = audioCtx.createMediaStreamSource(micStream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            micData = new Uint8Array(analyser.frequencyBinCount);
+          } catch (_) {}
+        } else {
+          micEnabled = false;
+          micStream = null;
+          cancelAnimationFrame(micRaf);
+          micBtn.classList.remove('active', 'hot');
+          micBtnText.textContent = 'Mic';
+          acousticBar.classList.remove('visible');
+          applyAudioSession();
+        }
+      }
+      return audioCtx;
+    }
+
+    function unlockAudio() {
+      applyAudioSession();
+
+      const mustRebuild = !audioCtx ||
+        audioCtx.state === 'closed' ||
+        audioCtx.state === 'interrupted' ||
+        needsAudioReunlock;
+
+      if (mustRebuild) {
+        createFreshAudioContext();
+        audioUnlocked = false;
+      }
+
+      if (!audioCtx) return null;
+
+      if (!audioUnlocked || needsAudioReunlock) {
+        try {
+          const silent = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = silent;
+          src.connect(audioCtx.destination);
+          src.start(0);
+          audioUnlocked = true;
+          needsAudioReunlock = false;
+        } catch (_) {}
+      }
+
+      if (audioCtx.state !== 'running') {
+        return audioCtx.resume().catch(() => {});
+      }
+      return Promise.resolve();
+    }
+
+    // Track tab switches, app switches, and Safari bfcache restores so sound always returns
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        needsAudioReunlock = true;
+      } else {
+        needsAudioReunlock = true;
+        applyAudioSession();
+        if (audioCtx && audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+    });
+    window.addEventListener('pagehide', () => { needsAudioReunlock = true; });
+    window.addEventListener('blur', () => { needsAudioReunlock = true; });
+    window.addEventListener('pageshow', () => {
+      needsAudioReunlock = true;
+      applyAudioSession();
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+    });
+    window.addEventListener('focus', () => {
+      needsAudioReunlock = true;
+      applyAudioSession();
+    });
+
+    function playPaperFlutter(ratioLeft, inFinalPhase = false, speedFactor = 1.0) {
+      if (!audioCtx || !noiseBuffer) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const minGap = Math.max(0.013, 0.020 / Math.max(0.65, speedFactor));
+      if (now - lastSoundAt < minGap) return;
+      lastSoundAt = now;
+
+      const t0 = now + 0.003;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const offset = Math.random() * 0.2;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      const tensionBoost = inFinalPhase ? 680 : 0;
+      const speedPitch = (speedFactor - 1) * 560;
+      filter.frequency.setValueAtTime(
+        Math.max(950, 1480 + (1 - ratioLeft) * 1700 + tensionBoost + speedPitch + Math.random() * 320),
+        t0
+      );
+      filter.Q.setValueAtTime(inFinalPhase ? 1.85 : 1.4, t0);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(inFinalPhase ? 0.13 : 0.105, t0 + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.024);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(t0, offset, 0.03);
+    }
+
+    function playBookSnap() {
+      if (!audioCtx || !noiseBuffer) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(now, 0, 0.11);
+
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.09);
+      oscGain.gain.setValueAtTime(0.14, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(oscGain);
+      oscGain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    }
+
+    function playResumeTick() {
+      if (!audioCtx) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(360, now + 0.035);
+      g.gain.setValueAtTime(0.055, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
+
+    function playOvershootSlap() {
+      if (!audioCtx || !noiseBuffer) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2500, now);
+      bp.frequency.exponentialRampToValueAtTime(460, now + 0.25);
+      bp.Q.setValueAtTime(0.95, now);
+      const wg = audioCtx.createGain();
+      wg.gain.setValueAtTime(0.001, now);
+      wg.gain.linearRampToValueAtTime(0.25, now + 0.025);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+      src.connect(bp);
+      bp.connect(wg);
+      wg.connect(audioCtx.destination);
+      src.start(now, 0.02, 0.29);
+
+      [280, 175].forEach((freq, idx) => {
+        const t = now + 0.04 + idx * 0.11;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.86, t + 0.22);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.09, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    }
+
+    function playDealSound() {
+      if (!audioCtx || !noiseBuffer) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(now, 0, 0.16);
+    }
+
+    function playWinChime() {
+      if (!audioCtx) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const notes = (activeMod === 'golden' || winGrade === 'S+')
+        ? [440, 554.37, 659.25, 880, 1108.73, 1318.5]
+        : [440, 554.37, 659.25, 880, 1108.73];
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.062;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(idx >= 3 ? 0.105 : 0.088, t + 0.016);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.72);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.76);
+      });
+    }
+
+    function pickNextDynamicTarget(inFinalPhase) {
+      if (!dynamicSpeedEnabled) {
+        dynTargetMult = 1.0;
+        dynPaceTag = 'steady';
+        dynNextShiftIn = 1.0;
+        return;
+      }
+
+      const heat = getHeatLevel();
+      const heatBoost = Math.min(0.32, heat * 0.055);
+      const isPhantom = activeMod === 'ghost';
+      const r = Math.random();
+
+      if (inFinalPhase) {
+        if (isPhantom) {
+          if (dynPaceTag === 'tease') {
+            dynTargetMult = 1.32 + Math.random() * 0.30 + heatBoost;
+            dynPaceTag = 'surge';
+            dynNextShiftIn = 0.24 + Math.random() * 0.26;
+          } else {
+            dynTargetMult = 0.58 + Math.random() * 0.16;
+            dynPaceTag = 'tease';
+            dynNextShiftIn = 0.30 + Math.random() * 0.28;
+          }
+          return;
+        }
+        if (r < 0.35) {
+          dynTargetMult = 0.74 + Math.random() * 0.16;
+          dynPaceTag = 'tease';
+        } else if (r < 0.74) {
+          dynTargetMult = 1.16 + Math.random() * 0.30 + heatBoost;
+          dynPaceTag = 'surge';
+        } else {
+          dynTargetMult = 0.96 + Math.random() * 0.18 + heatBoost * 0.5;
+          dynPaceTag = 'steady';
+        }
+        dynNextShiftIn = Math.max(0.22, (0.28 + Math.random() * 0.35) - heat * 0.02);
+      } else {
+        if (r < 0.40) {
+          dynTargetMult = 1.32 + Math.random() * 0.45 + heatBoost;
+          dynPaceTag = 'surge';
+        } else if (r < 0.72) {
+          dynTargetMult = 0.56 + Math.random() * 0.24;
+          dynPaceTag = 'tease';
+        } else {
+          dynTargetMult = 0.94 + Math.random() * 0.22 + heatBoost * 0.5;
+          dynPaceTag = 'steady';
+        }
+        dynNextShiftIn = Math.max(0.28, (0.42 + Math.random() * 0.58) - heat * 0.03);
+      }
+    }
+
+    function updateSettingsUI() {
+      const thickLabel = thicknessSetting === 'mix' ? 'Mix' : THICK_PRESETS[thicknessSetting].label;
+      thickPill.textContent = thickLabel;
+      rulesBtn.textContent = `${catchWindowPages}p ▾`;
+      modeSoloBtn.classList.toggle('active', gameMode === 'solo');
+      mode2pBtn.classList.toggle('active', gameMode === '2p');
+
+      thickRow.querySelectorAll('.set-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.thick === thicknessSetting);
+      });
+      catchRow.querySelectorAll('.set-chip').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.catch) === catchWindowPages);
+      });
+      speedRow.querySelectorAll('.set-chip').forEach((btn) => {
+        const isDyn = btn.dataset.speed === 'dynamic';
+        btn.classList.toggle('active', isDyn === dynamicSpeedEnabled);
+      });
+    }
+
+    function updateAlertChip(force = false) {
+      const ratio = Math.max(0, pagesLeft / totalPages);
+      const progress = 1 - ratio;
+      const gonePct = Math.round(progress * 100);
+      const inFinalPhase = progress >= FINAL_PHASE_START;
+      const modInfo = CHAPTER_MODS[activeMod];
+      let tier = 'safe';
+      let label = '';
+
+      if (gameOver) {
+        tier = `${endOutcome}-${winner}-${activeMod}-${isNewRecord ? 'nr' : 'n'}`;
+        if (endOutcome === 'win') {
+          if (gameMode === 'solo') {
+            label = isNewRecord
+              ? `★ New Best · Grade ${winGrade} · Streak ${soloStreak}`
+              : `Grade ${winGrade} · Streak ${soloStreak}`;
+          } else {
+            label = `Grade ${winGrade} · ${pName(winner)} Wins`;
+          }
+        } else {
+          label = gameMode === 'solo'
+            ? 'Overshot · Streak Reset'
+            : `Overshot · ${pName(slippedPlayer)} Missed`;
+        }
+      } else if (soloPauseLeft > 0) {
+        tier = 'solo-pause-' + Math.floor(gonePct / 2);
+        label = `${gonePct}% Gone · Get Ready`;
+      } else if (inFinalPhase) {
+        tier = `final-${gonePct}-${activeMod}`;
+        const modSuffix = modInfo.short ? ` · ${modInfo.short}` : '';
+        label = ratio < 0.08
+          ? `${gonePct}% Gone · Razor Edge`
+          : `${gonePct}% Gone · Final Alert${modSuffix}`;
+      } else if (ratio <= 0.50) {
+        tier = 'watch-' + Math.floor(gonePct / 3) + '-' + activeMod;
+        label = modInfo.short
+          ? `${gonePct}% Gone · ${modInfo.short}`
+          : `${gonePct}% Gone · Getting Thin`;
+      } else if (pagesLeft === totalPages) {
+        tier = `fresh-${activeThicknessKey}-${catchWindowPages}-${dynamicSpeedEnabled ? 'd' : 's'}-${activeMod}`;
+        const tName = THICK_PRESETS[activeThicknessKey].label;
+        label = modInfo.name
+          ? `${modInfo.name} · Last ${catchWindowPages}p`
+          : `${tName} Book · Last ${catchWindowPages}p · ${dynamicSpeedEnabled ? 'Dynamic' : 'Steady'}`;
+      } else {
+        tier = 'safe-' + Math.floor(gonePct / 4) + '-' + activeMod;
+        label = modInfo.short
+          ? `${gonePct}% Gone · ${modInfo.short}`
+          : `${gonePct}% Gone · Thick Stack`;
+      }
+
+      if (!force && tier === lastAlertKey) return;
+      lastAlertKey = tier;
+
+      if (gameOver) {
+        const c = endOutcome === 'win' ? [235, 209, 151] : ALERT_RGB;
+        alertChip.style.background = rgbStr(c, 0.18);
+        alertChip.style.borderColor = rgbStr(c, 0.65);
+        alertChip.style.color = rgbStr(c, 1);
+      } else if (activeMod === 'golden' && !inFinalPhase) {
+        const c = [235, 209, 151];
+        alertChip.style.background = rgbStr(c, 0.18);
+        alertChip.style.borderColor = rgbStr(c, 0.6);
+        alertChip.style.color = rgbStr(c, 1);
+      } else {
+        const c = inFinalPhase ? ALERT_RGB : getAlertColor(ratio);
+        alertChip.style.background = rgbStr(c, 0.14);
+        alertChip.style.borderColor = rgbStr(c, 0.48);
+        alertChip.style.color = rgbStr(lerpRGB(c, [255, 248, 238], 0.28), 1);
+      }
+      alertChipText.textContent = label;
+    }
+
+    function syncUI() {
+      const heat = getHeatLevel();
+      stageBox.classList.toggle('stage-heat', !gameOver && heat >= 3);
+      stageBox.classList.toggle('flash-win', gameOver && endOutcome === 'win');
+      stageBox.classList.toggle('flash-overshoot', gameOver && endOutcome !== 'win');
+
+      const inFinalPhase = (1 - pagesLeft / totalPages) >= FINAL_PHASE_START;
+
+      if (gameMode === 'solo') {
+        p1Name.textContent = 'Score';
+        p2Name.textContent = `Streak ${soloStreak > 0 ? 'x' + soloStreak : ''}`.trim();
+        p1ScoreEl.textContent = soloPoints;
+        p2ScoreEl.textContent = soloStreak;
+
+        p1Card.className = 'p-card p1';
+        p2Card.className = 'p-card p2 solo-stat';
+
+        const rank = getSoloRankTitle(soloStreak);
+        const bestStreakLabel = rank ? `${rank} · Best ${soloBestStreak}` : `Best ${soloBestStreak}`;
+
+        if (gameOver) {
+          if (endOutcome === 'win') {
+            p1Card.classList.add('won');
+            p1Role.textContent = isNewRecord ? `★ NEW BEST ${soloBestPoints}` : `Best ${soloBestPoints}`;
+            p2Role.textContent = bestStreakLabel;
+            statusLine.textContent = activeMod === 'golden'
+              ? 'Golden Volume conquered!'
+              : winGrade === 'S+'
+              ? 'Dead-center S+ catch!'
+              : 'You caught the winning page!';
+            roundEndedNote.textContent = `Victory · ${winBonusLine}`;
+            shareBtn.style.display = 'inline-block';
+          } else {
+            p1Card.classList.add('lost-slip');
+            p1Role.textContent = `Best ${soloBestPoints}`;
+            p2Role.textContent = `Best ${soloBestStreak}`;
+            statusLine.textContent = 'Overshot! Momentum carried it past.';
+            roundEndedNote.textContent = 'Out of Pages · Streak Reset';
+            shareBtn.style.display = soloBestPoints > 0 ? 'inline-block' : 'none';
+          }
+          shareBtn.textContent = 'Share';
+          actionBtn.style.display = 'none';
+          actionBtn.classList.remove('hidden-pause');
+          newBookWrap.style.display = 'flex';
+        } else {
+          newBookWrap.style.display = 'none';
+          actionBtn.style.display = 'flex';
+          p1Card.classList.add('acting');
+          p1Role.textContent = soloStopsUsed === 0
+            ? `Best ${soloBestPoints}`
+            : `Stops ${soloStopsUsed} · Best ${soloBestPoints}`;
+          p2Role.textContent = bestStreakLabel;
+
+          if (isFlipping || isCoasting) {
+            actionBtn.className = 'action-btn state-stop';
+            btnPlayerTag.style.background = '#ebd197';
+            btnLabel.textContent = 'STOP';
+            btnSub.textContent = micEnabled
+              ? 'Tap, Space, or shout "STOP"'
+              : `Catch the last ${catchWindowPages === 1 ? 'page' : catchWindowPages + ' pages'}`;
+            statusLine.textContent = inFinalPhase
+              ? 'Razor edge — stop in time!'
+              : activeMod !== 'normal'
+              ? `${CHAPTER_MODS[activeMod].name} — auto-flipping`
+              : `Auto-flipping · Catch last ${catchWindowPages}p`;
+          } else if (soloPauseLeft > 0) {
+            actionBtn.className = 'action-btn state-stop hidden-pause';
+            statusLine.textContent = inFinalPhase
+              ? 'Almost there — resuming…'
+              : 'Stopped clean — resuming…';
+          } else {
+            actionBtn.className = 'action-btn state-flip';
+            btnPlayerTag.style.background = '#6ca8f2';
+            btnLabel.textContent = 'START AUTO-FLIP';
+            btnSub.textContent = `Tap or Space · Fewer stops = S+ grade`;
+            statusLine.textContent = activeMod !== 'normal'
+              ? `${CHAPTER_MODS[activeMod].name}! Catch the last ${catchWindowPages}p.`
+              : `Auto-flip ready. Catch the last ${catchWindowPages}p.`;
+          }
+        }
+      } else {
+        // 2-Player Mode
+        p1Name.textContent = twoPWinStreak[1] >= 2 ? `${pName(1)} · 🔥${twoPWinStreak[1]}` : pName(1);
+        p2Name.textContent = twoPWinStreak[2] >= 2 ? `${pName(2)} · 🔥${twoPWinStreak[2]}` : pName(2);
+        p1ScoreEl.textContent = scores[1];
+        p2ScoreEl.textContent = scores[2];
+
+        p1Card.className = 'p-card p1 editable';
+        p2Card.className = 'p-card p2 editable';
+
+        if (gameOver) {
+          p1Card.classList.toggle('won', winner === 1);
+          p2Card.classList.toggle('won', winner === 2);
+          p1Card.classList.toggle('lost-slip', endOutcome !== 'win' && slippedPlayer === 1);
+          p2Card.classList.toggle('lost-slip', endOutcome !== 'win' && slippedPlayer === 2);
+
+          if (endOutcome === 'win') {
+            p1Role.textContent = winner === 1 ? `Winner · ${winGrade}` : 'Outplayed';
+            p2Role.textContent = winner === 2 ? `Winner · ${winGrade}` : 'Outplayed';
+            statusLine.textContent = `${pName(winner)} caught the winning page!`;
+            roundEndedNote.textContent = activeMod === 'golden'
+              ? `Golden Victory · ${pName(winner)} Claims +2`
+              : `Victory · ${pName(winner)} Wins This Book`;
+          } else {
+            p1Role.textContent = winner === 1 ? 'Winner' : 'Overshot!';
+            p2Role.textContent = winner === 2 ? 'Winner' : 'Overshot!';
+            statusLine.textContent = `Overshot! ${pName(slippedPlayer)} was late — ${pName(winner)} wins!`;
+            roundEndedNote.textContent = `Overshot · ${pName(winner)} Takes the Point`;
+          }
+          shareBtn.style.display = 'inline-block';
+          shareBtn.textContent = 'Share';
+          actionBtn.style.display = 'none';
+          actionBtn.classList.remove('hidden-pause');
+          newBookWrap.style.display = 'flex';
+        } else {
+          const activePlayer = (isFlipping || isCoasting) ? stopper : flipper;
+          p1Card.classList.toggle('acting', activePlayer === 1);
+          p2Card.classList.toggle('acting', activePlayer === 2);
+
+          newBookWrap.style.display = 'none';
+          actionBtn.style.display = 'flex';
+
+          if (isFlipping || isCoasting) {
+            p1Role.textContent = stopper === 1 ? 'Call Stop!' : 'Flipping';
+            p2Role.textContent = stopper === 2 ? 'Call Stop!' : 'Flipping';
+            statusLine.textContent = inFinalPhase
+              ? `Razor edge — ${pName(stopper)}, watch the bar!`
+              : `${pName(stopper)}, call stop`;
+            actionBtn.className = 'action-btn state-stop';
+            btnPlayerTag.style.background = playerColorHex(stopper);
+            btnLabel.textContent = 'STOP';
+            btnSub.textContent = micEnabled
+              ? `${pName(stopper)} — tap, Space, or shout "STOP"`
+              : `${pName(stopper)} — catch last ${catchWindowPages}p (watch momentum!)`;
+          } else {
+            p1Role.textContent = flipper === 1 ? 'Tap Flip' : 'Ready to Stop';
+            p2Role.textContent = flipper === 2 ? 'Tap Flip' : 'Ready to Stop';
+            statusLine.textContent = pagesLeft === totalPages
+              ? (activeMod !== 'normal'
+                  ? `${CHAPTER_MODS[activeMod].name} — ${pName(flipper)} flips.`
+                  : `${pName(flipper)} opens the riffle.`)
+              : inFinalPhase
+              ? `Paper-thin! ${pName(flipper)} flips — stay sharp!`
+              : `Stopped clean. ${pName(flipper)} takes the spine.`;
+            actionBtn.className = 'action-btn state-flip';
+            btnPlayerTag.style.background = playerColorHex(flipper);
+            btnLabel.textContent = 'FLIP';
+            btnSub.textContent = `${pName(flipper)} taps or presses Space`;
+          }
+        }
+      }
+
+      updateAlertChip(true);
+    }
+
+    function spawnLeaf(speedNorm, isDanger) {
+      leaves.push({
+        t: 0,
+        speed: 3.3 + speedNorm * 1.7 + Math.random() * 0.5,
+        curl: 0.85 + Math.random() * 0.4,
+        isDanger
+      });
+      if (leaves.length > 14) leaves.shift();
+    }
+
+    function spawnMotes(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        motes.push({
+          x: x + (Math.random() - 0.5) * 40,
+          y: y + (Math.random() - 0.5) * 110,
+          vx: 48 + Math.random() * 68,
+          vy: (Math.random() - 0.5) * 28,
+          life: 1,
+          size: 1 + Math.random() * 1.4
+        });
+      }
+      if (motes.length > 36) motes.splice(0, motes.length - 36);
+    }
+
+    function spawnVictoryConfetti(winPlayer) {
+      confetti.length = 0;
+      const winHex = playerColorHex(winPlayer);
+      const palette = ['#ebd197', '#d4b98a', '#fff6e4', '#c93237', winHex];
+      const cx = viewW * 0.52;
+      const cy = viewH * 0.44;
+      const count = activeMod === 'golden' ? 74 : 56;
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * 0.96 + Math.random() * Math.PI * 0.92;
+        const speed = 130 + Math.random() * 240;
+        confetti.push({
+          x: cx + (Math.random() - 0.5) * 95,
+          y: cy + (Math.random() - 0.5) * 35,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 55,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 10,
+          w: 4 + Math.random() * 5,
+          h: 2.2 + Math.random() * 2.8,
+          color: palette[i % palette.length],
+          life: 1,
+          decay: 0.34 + Math.random() * 0.24
+        });
+      }
+    }
+
+    function spawnWinSparkle(x, y, w, h) {
+      winSparkles.push({
+        x: x + Math.random() * w,
+        y: y + h * (0.2 + Math.random() * 0.75),
+        vy: -14 - Math.random() * 20,
+        vx: (Math.random() - 0.5) * 10,
+        size: 1.4 + Math.random() * 2.4,
+        life: 1,
+        decay: 0.48 + Math.random() * 0.32
+      });
+      if (winSparkles.length > 26) winSparkles.shift();
+    }
+
+    function resolveThicknessKey() {
+      if (thicknessSetting !== 'mix') return thicknessSetting;
+      const pool = ['thin', 'med', 'thick'];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function rollChapterModifier() {
+      const heat = getHeatLevel();
+      const anyMercy = gameMode === 'solo'
+        ? soloMercyWinsLeft > 0
+        : (twoPMercyWinsLeft[1] > 0 || twoPMercyWinsLeft[2] > 0);
+
+      if (heat < 2 || anyMercy) {
+        activeMod = 'normal';
+        return;
+      }
+
+      const roll = Math.random();
+      if (roll < 0.28) {
+        activeMod = 'golden';
+      } else if (roll < 0.52) {
+        activeMod = 'ghost';
+      } else if (roll < 0.74 && heat >= 3) {
+        activeMod = 'turbo';
+      } else if (roll < 0.90 && heat >= 3) {
+        activeMod = 'heavy';
+      } else {
+        activeMod = 'normal';
+      }
+    }
+
+    function startNewBook(withCue = true, autoStartSolo = false) {
+      if (withCue && !playAgainReady) return;
+      if (withCue) {
+        unlockAudio();
+        playDealSound();
+      }
+
+      activeThicknessKey = resolveThicknessKey();
+      const preset = THICK_PRESETS[activeThicknessKey];
+      totalPages = preset.min + Math.floor(Math.random() * preset.extra);
+      pagesLeft = totalPages;
+
+      rollChapterModifier();
+
+      soloStopsUsed = 0;
+      soloCurrentPauseDur = Math.max(0.60, 0.95 - soloStreak * 0.06);
+      soloPauseLeft = 0;
+      mercyClingLeft = 0;
+
+      if (gameMode === '2p') {
+        if (winner === 1 || winner === 2) {
+          flipper = winner === 1 ? 2 : 1;
+          stopper = winner;
+        } else {
+          flipper = 1;
+          stopper = 2;
+        }
+      } else {
+        flipper = 1;
+        stopper = 1;
+      }
+
+      isFlipping = false;
+      isCoasting = false;
+      coastPagesLeft = 0;
+      gameOver = false;
+      endOutcome = 'none';
+      slippedPlayer = 0;
+      winGrade = '';
+      isNewRecord = false;
+      lastWinMargin = 0;
+      playAgainReady = false;
+      endClock = 0;
+      pageAccumulator = 0;
+      dealSettle = withCue ? 1 : 0;
+      lastCooldownStep = -1;
+      dynSpeedMult = 1.0;
+      pickNextDynamicTarget(false);
+
+      leaves.length = 0;
+      motes.length = 0;
+      confetti.length = 0;
+      winSparkles.length = 0;
+
+      newBookBtn.disabled = true;
+      newBookBtn.classList.remove('ready');
+      cooldownBar.style.width = '0%';
+      newBookText.textContent = 'Hold Result…';
+
+      if (gameMode === 'solo' && autoStartSolo) {
+        soloPauseLeft = 0.42;
+      }
+
+      updateSettingsUI();
+      syncUI();
+    }
+
+    function startFlip(fromAuto = false) {
+      if (gameOver || isFlipping || isCoasting) return;
+      const unlockPromise = unlockAudio();
+      isFlipping = true;
+      soloPauseLeft = 0;
+      mercyClingLeft = 0;
+      flipStartTime = performance.now();
+      lastActionTime = flipStartTime;
+      thumbFlick = 1;
+      pickNextDynamicTarget((1 - pagesLeft / totalPages) >= FINAL_PHASE_START);
+
+      const ratio = pagesLeft / totalPages;
+      const inFinal = (1 - ratio) >= FINAL_PHASE_START;
+      spawnLeaf(0.45, inFinal);
+      playPaperFlutter(ratio, inFinal, dynSpeedMult);
+
+      if (!fromAuto && unlockPromise && typeof unlockPromise.then === 'function') {
+        unlockPromise.then(() => {
+          if (isFlipping && !gameOver) {
+            lastSoundAt = 0;
+            playPaperFlutter(pagesLeft / totalPages, (1 - pagesLeft / totalPages) >= FINAL_PHASE_START, dynSpeedMult);
+          }
+        });
+      }
+      syncUI();
+    }
+
+    function concludeRound(outcome, winPlayer, sourceLabel, marginPages, coastedOver = false) {
+      gameOver = true;
+      isFlipping = false;
+      isCoasting = false;
+      soloPauseLeft = 0;
+      mercyClingLeft = 0;
+      endOutcome = outcome; // 'win' | 'overshoot'
+      winner = winPlayer;
+      slippedPlayer = outcome === 'win' ? 0 : stopper;
+      winBonusLine = '';
+      winGrade = outcome === 'win' ? computeWinGrade(marginPages, soloStopsUsed) : '';
+      isNewRecord = false;
+      lastWinMargin = marginPages;
+
+      if (gameMode === 'solo') {
+        if (outcome === 'win') {
+          soloLossStreak = 0;
+          if (soloMercyWinsLeft > 0) soloMercyWinsLeft -= 1;
+
+          soloStreak += 1;
+          if (soloStreak > soloBestStreak) {
+            soloBestStreak = soloStreak;
+            try { localStorage.setItem('riffle_pro_best_streak', String(soloBestStreak)); } catch (_) {}
+          }
+
+          const basePts = soloStopsUsed === 1 ? 350 : soloStopsUsed === 2 ? 240 : soloStopsUsed <= 3 ? 160 : 100;
+          const exactBonus = marginPages <= 1 ? 150 : marginPages <= 2 ? 75 : 0;
+          const goldMult = activeMod === 'golden' ? 2 : 1;
+          const earned = (basePts + exactBonus) * soloStreak * goldMult;
+          soloPoints += earned;
+
+          if (soloPoints > soloBestPoints) {
+            soloBestPoints = soloPoints;
+            isNewRecord = true;
+            try { localStorage.setItem('riffle_pro_best_pts', String(soloBestPoints)); } catch (_) {}
+          }
+
+          const rank = activeMod === 'golden'
+            ? '2X GOLDEN'
+            : soloStopsUsed === 1
+            ? '1-STOP SNIPER'
+            : marginPages <= 1
+            ? 'EXACT LAST PAGE'
+            : `${soloStopsUsed}-STOP CATCH`;
+          winBonusLine = `+${earned} PTS · ${rank}`;
+        } else {
+          soloStreak = 0;
+          soloPoints = 0;
+          soloLossStreak += 1;
+          if (soloMercyWinsLeft <= 0 && soloLossStreak >= soloMercyThreshold) {
+            soloMercyWinsLeft = 2;
+            soloLossStreak = 0;
+            soloMercyThreshold = 2 + Math.floor(Math.random() * 3);
+          }
+        }
+      } else {
+        twoPRoundsPlayed += 1;
+        const loser = winPlayer === 1 ? 2 : 1;
+        const ptsAwarded = (outcome === 'win' && activeMod === 'golden') ? 2 : 1;
+        scores[winPlayer] += ptsAwarded;
+
+        twoPWinStreak[winPlayer] += 1;
+        twoPWinStreak[loser] = 0;
+        twoPLossStreak[winPlayer] = 0;
+        twoPLossStreak[loser] += 1;
+
+        if (twoPMercyWinsLeft[winPlayer] > 0) {
+          twoPMercyWinsLeft[winPlayer] -= 1;
+        }
+        if (twoPMercyWinsLeft[loser] <= 0 && twoPLossStreak[loser] >= twoPMercyThreshold[loser]) {
+          twoPMercyWinsLeft[loser] = 1 + Math.floor(Math.random() * 2);
+          twoPLossStreak[loser] = 0;
+          const nextBase = Math.min(4, 2 + Math.floor(twoPRoundsPlayed / 4));
+          twoPMercyThreshold[loser] = nextBase + Math.floor(Math.random() * 2);
+        }
+      }
+
+      endClock = 0;
+      stackShake = outcome === 'win' ? 6.5 : 9.0;
+      roundEndedAt = performance.now();
+      playAgainReady = false;
+      lastCooldownStep = -1;
+
+      if (outcome === 'win') {
+        winBadge = isNewRecord
+          ? 'NEW PERSONAL BEST'
+          : activeMod === 'golden'
+          ? 'GOLDEN VOLUME'
+          : (gameMode === 'solo' && soloStopsUsed === 1)
+          ? '1-STOP SNIPER'
+          : 'WINNING PAGE';
+        winTitle = gameMode === 'solo' ? 'You Caught It!' : `${pName(winPlayer)} Wins`;
+        const marginTxt = marginPages <= 1
+          ? 'Exact final page!'
+          : `${marginPages} pages from the end`;
+        winMeta = gameMode === 'solo'
+          ? `${marginTxt} · ${winBonusLine}`
+          : `${marginTxt} · ${sourceLabel}`;
+      } else {
+        winBadge = 'OVERSHOT!';
+        winTitle = gameMode === 'solo' ? 'Too Late!' : `${pName(winPlayer)} Wins`;
+        if (coastedOver) {
+          winMeta = gameMode === 'solo'
+            ? 'Thumb momentum carried the last page past'
+            : `${pName(stopper)}'s stop slid past the final page`;
+        } else {
+          winMeta = gameMode === 'solo'
+            ? 'The final page flew right off the cover'
+            : `${pName(stopper)} ran out of pages`;
+        }
+      }
+
+      newBookBtn.disabled = true;
+      newBookBtn.classList.remove('ready');
+      cooldownBar.style.width = '0%';
+      newBookText.textContent = 'Hold Result…';
+
+      if (outcome === 'win') {
+        playBookSnap();
+        playWinChime();
+        spawnVictoryConfetti(winPlayer);
+        if (navigator.vibrate) navigator.vibrate([18, 28, 45]);
+      } else {
+        playOvershootSlap();
+        if (navigator.vibrate) navigator.vibrate([45, 30, 45]);
+      }
+      syncUI();
+    }
+
+    function resolveStopAfterCoast() {
+      isCoasting = false;
+      const mercy = isMercyActive();
+      const effectiveWindow = mercy ? (catchWindowPages + 1) : catchWindowPages;
+      const remainingInt = Math.ceil(pagesLeft);
+
+      if (pagesLeft <= 0 && !mercy) {
+        concludeRound('overshoot', flipper, coastSource === 'voice' ? 'Voice' : 'Tap', 0, true);
+        return;
+      }
+
+      if (remainingInt <= effectiveWindow || (mercy && mercyClingLeft > 0)) {
+        pagesLeft = 0;
+        concludeRound(
+          'win',
+          stopper,
+          coastSource === 'voice' ? 'Voice' : 'Tap',
+          Math.max(1, Math.min(catchWindowPages, remainingInt)),
+          false
+        );
+        return;
+      }
+
+      playBookSnap();
+      if (navigator.vibrate) navigator.vibrate(12);
+
+      if (gameMode === 'solo') {
+        soloPauseLeft = soloCurrentPauseDur;
+      } else {
+        const prevFlipper = flipper;
+        flipper = stopper;
+        stopper = prevFlipper;
+      }
+      syncUI();
+    }
+
+    function triggerStop(source = 'tap') {
+      const now = performance.now();
+      if (!isFlipping || isCoasting || gameOver) return;
+      if (now - lastActionTime < TAP_BOUNCE_MS) return;
+      if (source === 'voice' && now - flipStartTime < VOICE_MUTE_AFTER_FLIP_MS) return;
+
+      lastActionTime = now;
+      isFlipping = false;
+      isCoasting = true;
+      coastSource = source;
+      stackShake = 3.8;
+      thumbFlick = 0.7;
+
+      if (gameMode === 'solo') {
+        soloStopsUsed += 1;
+      }
+
+      const mercy = isMercyActive();
+      const heat = getHeatLevel();
+
+      if (mercy && mercyClingLeft > 0) {
+        coastPagesLeft = 0;
+        coastVelocity = 0;
+        resolveStopAfterCoast();
+        return;
+      }
+
+      let slideMult = mercy ? 0.42 : (1 + Math.min(0.26, heat * 0.04));
+      if (activeMod === 'heavy' && !mercy) slideMult *= 1.32;
+      if (gameMode === '2p' && twoPRoundsPlayed < 2 && !mercy) slideMult *= 0.80;
+
+      const speedSlide = (0.65 + (currentPagesPerSec / 36) * 1.15) * slideMult;
+      const organicJitter = (Math.random() - 0.5) * (mercy ? 0.14 : 0.30);
+      coastPagesLeft = Math.max(mercy ? 0.35 : 0.65, speedSlide + organicJitter);
+      coastVelocity = Math.max(18, currentPagesPerSec * 0.80);
+    }
+
+    function handlePrimaryAction() {
+      if (gameOver || isCoasting) return;
+      if (isFlipping) {
+        triggerStop('tap');
+      } else if (gameMode === 'solo' && soloPauseLeft > 0) {
+        return;
+      } else {
+        startFlip(false);
+      }
+    }
+
+    function drawFlipbookScene(x, y, w, h, progress, pagesGone, alertColor, inFinalPhase) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      ctx.strokeStyle = activeMod === 'golden'
+        ? 'rgba(188, 146, 68, 0.42)'
+        : 'rgba(59, 51, 43, 0.14)';
+      ctx.lineWidth = activeMod === 'golden' ? 1.4 : 1;
+      ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+
+      const cx = x + w * 0.54;
+      const horizonY = y + h * 0.64;
+
+      // Drifting ink clouds
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.2)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < 2; i++) {
+        const cloudX = x + ((w + 80) - ((flipPhase * (1.2 + i * 0.6) + i * 110) % (w + 100)));
+        const cloudY = y + 36 + i * 22;
+        ctx.beginPath();
+        ctx.moveTo(cloudX - 18, cloudY);
+        ctx.quadraticCurveTo(cloudX - 6, cloudY - 9, cloudX + 8, cloudY - 3);
+        ctx.quadraticCurveTo(cloudX + 18, cloudY - 8, cloudX + 26, cloudY);
+        ctx.stroke();
+      }
+
+      // Rising orb tinted green -> amber -> red
+      const arcAngle = Math.PI - progress * Math.PI * 0.88;
+      const orbX = cx + Math.cos(arcAngle) * Math.min(w * 0.26, 70);
+      const orbY = horizonY - Math.sin(arcAngle) * Math.min(h * 0.34, 62);
+      ctx.fillStyle = activeMod === 'golden' ? 'rgba(202, 154, 68, 0.28)' : rgbStr(alertColor, 0.22);
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = activeMod === 'golden' ? 'rgba(184, 138, 52, 0.85)' : rgbStr(alertColor, 0.72);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 9.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Gliding ink bird
+      const birdX = x + w * (0.28 + Math.sin(clockSec * 0.85 + flipPhase * 0.08) * 0.28);
+      const birdY = y + h * 0.36 + Math.cos(clockSec * 1.6 + flipPhase * 0.14) * 9;
+      const flap = Math.sin(isFlipping ? flipPhase * 0.65 : clockSec * 3.8) * 7;
+      ctx.strokeStyle = 'rgba(42, 34, 28, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(birdX - 11, birdY - flap);
+      ctx.quadraticCurveTo(birdX - 5, birdY - 3, birdX, birdY);
+      ctx.quadraticCurveTo(birdX + 5, birdY - 3, birdX + 11, birdY - flap);
+      ctx.stroke();
+
+      // Horizon + ink waves
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.48)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x + 22, horizonY);
+      ctx.lineTo(x + w - 22, horizonY);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(59, 51, 43, 0.26)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        const wy = horizonY + 10 + i * 8;
+        const shift = Math.sin((isFlipping ? flipPhase * 0.38 : clockSec * 1.4) + i * 1.5) * 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - 42 + shift, wy);
+        ctx.quadraticCurveTo(cx - 10 + shift, wy - 4, cx + 12 + shift, wy);
+        ctx.quadraticCurveTo(cx + 32 + shift, wy + 3, cx + 48 + shift, wy - 1);
+        ctx.stroke();
+      }
+
+      // Dynamic speed subtle ink cue
+      if (isFlipping && dynamicSpeedEnabled && dynPaceTag !== 'steady') {
+        ctx.fillStyle = dynPaceTag === 'surge' ? 'rgba(185, 45, 48, 0.62)' : 'rgba(95, 82, 68, 0.55)';
+        ctx.font = '700 9px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(dynPaceTag === 'surge' ? 'SURGE »»' : 'TEASE ··', x + 18, y + h - 18);
+      }
+
+      // Live page number visible all the way to the end
+      ctx.fillStyle = 'rgba(59, 51, 43, 0.62)';
+      ctx.font = '600 11px Georgia, serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`p. ${pagesGone}`, x + w - 18, y + h - 18);
+
+      // Crimson tension heartbeat inside page border in final stretch
+      if (inFinalPhase && !gameOver) {
+        const urgency = Math.min(1, (progress - FINAL_PHASE_START) / (1 - FINAL_PHASE_START));
+        const pulse = 0.25 + Math.abs(Math.sin(clockSec * (11 + urgency * 9))) * 0.50;
+        ctx.strokeStyle = `rgba(217, 65, 70, ${pulse * (0.35 + urgency * 0.65)})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 11, y + 11, w - 22, h - 22);
+      }
+
+      // Idle corner lift
+      if (!isFlipping && !isCoasting && !gameOver) {
+        const lift = 10 + Math.sin(clockSec * 2.6) * 2.5;
+        ctx.fillStyle = 'rgba(40, 30, 22, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(x + w, y + h - lift - 4);
+        ctx.lineTo(x + w - lift - 6, y + h);
+        ctx.lineTo(x + w, y + h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#e8dfd0';
+        ctx.beginPath();
+        ctx.moveTo(x + w, y + h - lift);
+        ctx.lineTo(x + w - lift, y + h);
+        ctx.lineTo(x + w - lift, y + h - lift);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawStudioHand(spineX, topY, botY, bookH) {
+      ctx.save();
+      const flickOffset = (isFlipping || isCoasting)
+        ? Math.sin(flipPhase * 0.9) * 3.5 - 3
+        : -thumbFlick * 6;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(spineX - 18, botY + 12, 34, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const handGrad = ctx.createLinearGradient(spineX - 58, topY, spineX + 14, botY);
+      handGrad.addColorStop(0, '#151210');
+      handGrad.addColorStop(0.55, '#2b241f');
+      handGrad.addColorStop(1, '#1a1613');
+
+      ctx.fillStyle = handGrad;
+      ctx.beginPath();
+      ctx.moveTo(spineX - 52, topY + 24);
+      ctx.quadraticCurveTo(spineX - 24, topY + 14, spineX - 2, topY + 20);
+      ctx.lineTo(spineX - 2, botY - 18);
+      ctx.quadraticCurveTo(spineX - 24, botY - 10, spineX - 52, botY - 22);
+      ctx.closePath();
+      ctx.fill();
+
+      const fingerGrad = ctx.createLinearGradient(spineX - 14, topY - 10, spineX + 26, topY + 10);
+      fingerGrad.addColorStop(0, '#2c2520');
+      fingerGrad.addColorStop(1, '#3e342d');
+      ctx.fillStyle = fingerGrad;
+      ctx.beginPath();
+      ctx.roundRect(spineX - 18, topY - 7, 38, 16, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 185, 138, 0.18)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      const thumbGrad = ctx.createLinearGradient(spineX - 16, botY - 8, spineX + 34, botY + 12);
+      thumbGrad.addColorStop(0, '#2a231e');
+      thumbGrad.addColorStop(0.7, '#453a31');
+      thumbGrad.addColorStop(1, '#322923');
+      ctx.fillStyle = thumbGrad;
+      ctx.beginPath();
+      ctx.roundRect(spineX - 18, botY - 9 + flickOffset, 46, 19, 9.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 185, 138, 0.24)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawEndState(foldX, topY, openPageW, bookH, botY) {
+      const cx = foldX + openPageW / 2;
+      const cy = topY + bookH * 0.5;
+      const lenScale = winTitle.length > 13 ? 13 / winTitle.length : 1;
+      const titlePx = Math.max(20, Math.min(31, Math.round(openPageW * 0.122 * lenScale)));
+
+      if (endOutcome === 'win') {
+        const settleP = Math.min(1, endClock / 0.38);
+        const settleEase = 1 - Math.pow(1 - settleP, 3);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
+        ctx.clip();
+
+        // Gilded collector's Winning Leaf stays open right inside the hardcover
+        const leafGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
+        leafGrad.addColorStop(0, '#e3d5ba');
+        leafGrad.addColorStop(0.10, '#fbf4e3');
+        leafGrad.addColorStop(0.60, '#fffaf0');
+        leafGrad.addColorStop(1, '#efe1c4');
+        ctx.fillStyle = leafGrad;
+        ctx.fillRect(foldX, topY, openPageW, bookH);
+
+        const gutter = ctx.createLinearGradient(foldX, topY, foldX + 20, topY);
+        gutter.addColorStop(0, 'rgba(24, 15, 8, 0.28)');
+        gutter.addColorStop(1, 'rgba(24, 15, 8, 0)');
+        ctx.fillStyle = gutter;
+        ctx.fillRect(foldX, topY, 20, bookH);
+
+        ctx.strokeStyle = 'rgba(184, 142, 68, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(foldX + 11, topY + 11, openPageW - 22, bookH - 22);
+
+        ctx.strokeStyle = 'rgba(168, 36, 40, 0.42)';
+        ctx.lineWidth = 0.9;
+        ctx.strokeRect(foldX + 16, topY + 16, openPageW - 32, bookH - 32);
+
+        // Crimson bookmark ribbon
+        ctx.fillStyle = '#b8252a';
+        ctx.beginPath();
+        ctx.moveTo(foldX + openPageW - 36, topY);
+        ctx.lineTo(foldX + openPageW - 15, topY);
+        ctx.lineTo(foldX + openPageW - 15, topY + 30);
+        ctx.lineTo(foldX + openPageW - 25.5, topY + 22);
+        ctx.lineTo(foldX + openPageW - 36, topY + 30);
+        ctx.closePath();
+        ctx.fill();
+
+        // Precision Grade Wax-Gold Seal in top-left corner (S+ / S / A / B)
+        if (winGrade) {
+          const sx = foldX + 38;
+          const sy = topY + 38;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(-0.14);
+          const sealScale = 1.25 - 0.25 * settleEase;
+          ctx.scale(sealScale, sealScale);
+          ctx.fillStyle = winGrade === 'S+' ? '#a82428' : '#2b2019';
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#d4aa52';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = '#fff5dc';
+          ctx.font = '800 11px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(winGrade, 0, 0.5);
+          ctx.restore();
+        }
+
+        // Corner gold diamond accents
+        const corners = [
+          [foldX + 16, topY + 16],
+          [foldX + openPageW - 16, topY + 16],
+          [foldX + 16, botY - 16],
+          [foldX + openPageW - 16, botY - 16]
+        ];
+        ctx.fillStyle = '#c49849';
+        corners.forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.moveTo(px, py - 3.5);
+          ctx.lineTo(px + 3.5, py);
+          ctx.lineTo(px, py + 3.5);
+          ctx.lineTo(px - 3.5, py);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        ctx.save();
+        const scale = 1.12 - 0.12 * settleEase;
+        ctx.globalAlpha = Math.max(0.2, settleEase);
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.translate(-cx, -cy);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#a82428';
+        ctx.font = '800 10px -apple-system, sans-serif';
+        ctx.fillText(`★  ${winBadge}  ★`, cx, topY + 44);
+
+        ctx.fillStyle = gameMode === 'solo' ? '#c49849' : playerColorHex(winner);
+        ctx.fillRect(cx - 26, topY + 52, 52, 2.4);
+
+        ctx.fillStyle = '#241812';
+        ctx.font = `700 ${titlePx}px Georgia, serif`;
+        ctx.fillText(winTitle, cx, cy + 8);
+
+        ctx.strokeStyle = 'rgba(184, 142, 68, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - 42, cy + 24);
+        ctx.lineTo(cx + 42, cy + 24);
+        ctx.stroke();
+
+        ctx.fillStyle = '#5c4b3c';
+        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.fillText(winMeta, cx, topY + bookH - 30);
+        ctx.restore();
+
+        // Ongoing gold-foil shimmer gliding across the winning leaf
+        const cycle = (endClock % 2.5) / 1.15;
+        if (cycle < 1.25) {
+          const sx = foldX + openPageW * (cycle * 1.25 - 0.25);
+          const sheen = ctx.createLinearGradient(sx - 44, topY, sx + 44, botY);
+          sheen.addColorStop(0, 'rgba(255, 232, 170, 0)');
+          sheen.addColorStop(0.5, 'rgba(255, 224, 142, 0.42)');
+          sheen.addColorStop(1, 'rgba(255, 232, 170, 0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(foldX, topY, openPageW, bookH);
+        }
+
+        if (endClock < 0.55) {
+          const rp = endClock / 0.55;
+          const rAlpha = 1 - rp;
+          ctx.fillStyle = `rgba(255, 226, 152, ${rAlpha * 0.34})`;
+          ctx.fillRect(foldX, topY, openPageW, bookH);
+
+          ctx.strokeStyle = `rgba(202, 154, 68, ${rAlpha * 0.92})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16 + rp * 110, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        // OVERSHOOT: Bare dark empty back cover while the final page shoots right off
+        const slideP = Math.min(1, endClock / 0.52);
+        const slideEase = 1 - Math.pow(1 - slideP, 2.3);
+        const textAlpha = Math.min(1, Math.max(0, (endClock - 0.12) / 0.25));
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
+        ctx.clip();
+
+        const bareGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
+        bareGrad.addColorStop(0, '#17110f');
+        bareGrad.addColorStop(0.5, '#241715');
+        bareGrad.addColorStop(1, '#140d0c');
+        ctx.fillStyle = bareGrad;
+        ctx.fillRect(foldX, topY, openPageW, bookH);
+
+        ctx.strokeStyle = 'rgba(217, 65, 70, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(foldX + 13, topY + 13, openPageW - 26, bookH - 26);
+
+        ctx.save();
+        ctx.globalAlpha = textAlpha;
+        ctx.textAlign = 'center';
+
+        ctx.fillStyle = '#ef5b5f';
+        ctx.font = '800 11px -apple-system, sans-serif';
+        ctx.fillText('OVERSHOT · 0 PAGES LEFT', cx, topY + 42);
+
+        ctx.fillStyle = '#fff5ee';
+        ctx.font = `700 ${titlePx}px Georgia, serif`;
+        ctx.fillText(winTitle, cx, cy + 5);
+
+        ctx.strokeStyle = 'rgba(217, 65, 70, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(cx - 38, cy + 20);
+        ctx.lineTo(cx + 38, cy + 20);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(243, 224, 220, 0.85)';
+        ctx.font = '600 11px -apple-system, sans-serif';
+        ctx.fillText(winMeta, cx, topY + bookH - 30);
+        ctx.restore();
+
+        if (endClock < 0.30) {
+          const redA = (1 - endClock / 0.30) * 0.32;
+          ctx.fillStyle = `rgba(217, 65, 70, ${redA})`;
+          ctx.fillRect(foldX, topY, openPageW, bookH);
+        }
+        ctx.restore();
+
+        if (slideP < 1) {
+          ctx.save();
+          const tx = foldX + openPageW * 0.5 + slideEase * (openPageW * 0.88 + 90);
+          const ty = cy - Math.sin(slideP * Math.PI) * 34 + slideEase * 22;
+          ctx.globalAlpha = Math.max(0, 1 - slideEase * 1.05);
+          ctx.translate(tx, ty);
+          ctx.rotate(slideEase * 0.24);
+          ctx.scale(1 + slideEase * 0.24, 1 + slideEase * 0.24);
+
+          ctx.fillStyle = '#f6f0e3';
+          ctx.beginPath();
+          ctx.roundRect(-openPageW * 0.5, -bookH * 0.5, openPageW, bookH, [2, 8, 8, 2]);
+          ctx.fill();
+          ctx.strokeStyle = '#d94146';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#b71c1c';
+          ctx.font = '800 13px -apple-system, sans-serif';
+          ctx.fillText('LAST PAGE SLIPPED!', 0, 5);
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawBook(dt) {
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      if (gameOver) endClock += dt;
+      if (stackShake > 0.05) stackShake *= Math.pow(0.001, dt);
+      else stackShake = 0;
+
+      if (thumbFlick > 0.01) thumbFlick *= Math.pow(0.01, dt);
+      else thumbFlick = 0;
+
+      if (dealSettle > 0.01) dealSettle = Math.max(0, dealSettle - dt * 2.8);
+
+      const ratio = gameOver ? 0 : Math.max(0, pagesLeft / totalPages);
+      const progress = 1 - ratio;
+      const pagesGone = Math.min(totalPages, Math.round(totalPages - pagesLeft));
+      const inFinalPhase = !gameOver && progress >= FINAL_PHASE_START;
+      const alertColor = inFinalPhase ? ALERT_RGB : getAlertColor(ratio);
+
+      // Ambient spotlight
+      const haloAlpha = gameOver
+        ? (endOutcome === 'win' ? 0.16 + Math.sin(clockSec * 2.4) * 0.04 : 0.16)
+        : inFinalPhase
+        ? 0.08 + Math.abs(Math.sin(clockSec * 12)) * 0.11
+        : activeMod === 'golden'
+        ? 0.13
+        : 0.09;
+      const haloColor = gameOver
+        ? (endOutcome === 'win' ? [235, 209, 151] : ALERT_RGB)
+        : (activeMod === 'golden' && !inFinalPhase)
+        ? [235, 209, 151]
+        : alertColor;
+      const haloGrad = ctx.createRadialGradient(
+        viewW * 0.5, viewH * 0.45, 20,
+        viewW * 0.5, viewH * 0.45, Math.min(viewW, viewH) * 0.72
+      );
+      haloGrad.addColorStop(0, rgbStr(haloColor, haloAlpha));
+      haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = haloGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Physical stack width reflects chosen Thin / Med / Thick volume
+      const preset = THICK_PRESETS[activeThicknessKey];
+      const bookH = Math.min(viewH * 0.54, 212);
+      const fullMaxStackW = Math.min(viewW * 0.28, 132);
+      const maxStackW = fullMaxStackW * preset.stackScale;
+      const basePageW = Math.min(viewW * 0.54, 290);
+      const totalCoverW = fullMaxStackW + basePageW;
+
+      const tensionTremor = (isFlipping && inFinalPhase) ? (Math.random() - 0.5) * 2.0 : 0;
+      const breathY = (isFlipping || isCoasting)
+        ? Math.sin(clockSec * 18) * 1.4
+        : Math.sin(clockSec * 2.0) * 2.1;
+      const dealY = dealSettle * dealSettle * 18;
+      const winPop = (gameOver && endOutcome === 'win' && endClock < 0.36)
+        ? 1 + Math.sin((endClock / 0.36) * Math.PI) * 0.032
+        : 1;
+      const shakeX = (stackShake ? (Math.random() - 0.5) * stackShake : 0) + tensionTremor;
+
+      const coverX = Math.max(44, (viewW - totalCoverW) / 2 + 12) + shakeX;
+      const topY = (viewH - bookH) / 2 - 14 + breathY + dealY;
+      const botY = topY + bookH;
+
+      const stackW = (pagesLeft <= 0 && mercyClingLeft <= 0) || gameOver
+        ? 0
+        : Math.max(2.5, maxStackW * Math.pow(Math.max(0.01, ratio), 0.78));
+      const foldX = coverX + stackW;
+      const openPageW = totalCoverW - stackW;
+
+      if (gameOver && endOutcome === 'win' && Math.random() < dt * 8) {
+        spawnWinSparkle(foldX - 10, topY - 12, openPageW + 20, bookH + 24);
+      }
+
+      ctx.save();
+      if (isFlipping || isCoasting || winPop !== 1) {
+        const cx = coverX + totalCoverW / 2;
+        const cy = topY + bookH / 2;
+        ctx.translate(cx, cy);
+        if (winPop !== 1) ctx.scale(winPop, winPop);
+        if (isFlipping || isCoasting) ctx.rotate(Math.sin(clockSec * 9.5) * 0.008);
+        ctx.translate(-cx, -cy);
+      }
+
+      // Ground shadow
+      const shadowGrad = ctx.createRadialGradient(
+        coverX + totalCoverW * 0.52, botY + 18, 16,
+        coverX + totalCoverW * 0.52, botY + 18, totalCoverW * 0.62
+      );
+      shadowGrad.addColorStop(0, 'rgba(0,0,0,0.78)');
+      shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(coverX + totalCoverW * 0.52, botY + 16, totalCoverW * 0.56, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Anchored cloth-bound hardcover frame
+      const coverPad = 7;
+      const coverGrad = ctx.createLinearGradient(coverX - coverPad, topY, coverX + totalCoverW, botY);
+      coverGrad.addColorStop(0, '#2a1d17');
+      coverGrad.addColorStop(0.4, '#3a2820');
+      coverGrad.addColorStop(1, '#221712');
+      ctx.fillStyle = coverGrad;
+      ctx.beginPath();
+      ctx.roundRect(
+        coverX - coverPad,
+        topY - coverPad,
+        totalCoverW + coverPad * 2,
+        bookH + coverPad * 2,
+        [8, 14, 14, 8]
+      );
+      ctx.fill();
+      ctx.strokeStyle = (gameOver && endOutcome === 'win') || activeMod === 'golden'
+        ? 'rgba(235, 209, 151, 0.72)'
+        : 'rgba(212, 185, 138, 0.28)';
+      ctx.lineWidth = (gameOver && endOutcome === 'win') || activeMod === 'golden' ? 1.4 : 1;
+      ctx.stroke();
+
+      // Left remaining page stack
+      if (stackW > 0) {
+        ctx.fillStyle = activeMod === 'golden'
+          ? '#dec58e'
+          : rgbStr(lerpRGB([214, 204, 184], alertColor, 0.28));
+        ctx.beginPath();
+        ctx.moveTo(coverX, topY);
+        ctx.lineTo(foldX, topY);
+        ctx.lineTo(foldX - 3, topY - 4);
+        ctx.lineTo(coverX + 2, topY - 4);
+        ctx.closePath();
+        ctx.fill();
+
+        const stackGrad = ctx.createLinearGradient(coverX, topY, foldX, topY);
+        stackGrad.addColorStop(0, activeMod === 'golden'
+          ? '#d6b97a'
+          : rgbStr(lerpRGB([207, 195, 174], alertColor, 0.26)));
+        stackGrad.addColorStop(0.45, activeMod === 'golden' ? '#f5ebd1' : '#ece4d4');
+        stackGrad.addColorStop(0.88, '#f8f4ea');
+        stackGrad.addColorStop(1, '#d8ceb9');
+        ctx.fillStyle = stackGrad;
+        ctx.beginPath();
+        ctx.roundRect(coverX, topY, stackW, bookH, [3, 0, 0, 3]);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(60, 48, 36, 0.25)';
+        ctx.lineWidth = 0.7;
+        for (let px = coverX + 2.2; px < foldX - 1; px += 2.3) {
+          ctx.beginPath();
+          ctx.moveTo(px, topY + 1);
+          ctx.lineTo(px, botY - 1);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = activeMod === 'golden' && !inFinalPhase
+          ? '#d4aa52'
+          : rgbStr(alertColor, 0.94);
+        ctx.fillRect(coverX, topY, Math.min(3.5, stackW), bookH);
+      }
+
+      // Open page during play vs Winning Leaf / Overshoot end state
+      if (gameOver) {
+        drawEndState(foldX, topY, openPageW, bookH, botY);
+      } else {
+        const pageGrad = ctx.createLinearGradient(foldX, topY, foldX + openPageW, botY);
+        if (activeMod === 'golden') {
+          pageGrad.addColorStop(0, '#e0d2b4');
+          pageGrad.addColorStop(0.10, '#fcf6e6');
+          pageGrad.addColorStop(0.82, '#fffbf0');
+          pageGrad.addColorStop(1, '#eee0be');
+        } else {
+          pageGrad.addColorStop(0, '#ded4c2');
+          pageGrad.addColorStop(0.09, '#f6f0e3');
+          pageGrad.addColorStop(0.82, '#f9f5eb');
+          pageGrad.addColorStop(1, '#e7decb');
+        }
+        ctx.fillStyle = pageGrad;
+        ctx.beginPath();
+        ctx.roundRect(foldX, topY, openPageW, bookH, [0, 8, 8, 0]);
+        ctx.fill();
+
+        const gutter = ctx.createLinearGradient(foldX, topY, foldX + 20, topY);
+        gutter.addColorStop(0, 'rgba(18, 12, 8, 0.34)');
+        gutter.addColorStop(1, 'rgba(18, 12, 8, 0)');
+        ctx.fillStyle = gutter;
+        ctx.fillRect(foldX, topY, 20, bookH);
+
+        const edgeAlpha = inFinalPhase
+          ? 0.44 + Math.abs(Math.sin(clockSec * 14)) * 0.20
+          : ratio <= 0.52
+          ? 0.24
+          : 0.14;
+        const edgeGlow = ctx.createLinearGradient(foldX + openPageW - 30, topY, foldX + openPageW, topY);
+        edgeGlow.addColorStop(0, rgbStr(alertColor, 0));
+        edgeGlow.addColorStop(1, rgbStr(alertColor, edgeAlpha));
+        ctx.fillStyle = edgeGlow;
+        ctx.fillRect(foldX + openPageW - 30, topY, 30, bookH);
+
+        ctx.fillStyle = activeMod === 'golden' && !inFinalPhase ? '#c49849' : rgbStr(alertColor, 0.92);
+        ctx.beginPath();
+        ctx.moveTo(foldX + openPageW - 32, topY);
+        ctx.lineTo(foldX + openPageW - 14, topY);
+        ctx.lineTo(foldX + openPageW - 14, topY + 22);
+        ctx.lineTo(foldX + openPageW - 23, topY + 15);
+        ctx.lineTo(foldX + openPageW - 32, topY + 22);
+        ctx.closePath();
+        ctx.fill();
+
+        drawFlipbookScene(foldX, topY, openPageW, bookH, progress, pagesGone, alertColor, inFinalPhase);
+      }
+
+      // Active curling sheets whipping left -> right
+      for (let i = leaves.length - 1; i >= 0; i--) {
+        const lf = leaves[i];
+        lf.t += lf.speed * dt;
+        if (lf.t >= 1) {
+          leaves.splice(i, 1);
+          continue;
+        }
+        const p = lf.t;
+        const ease = 1 - Math.pow(1 - p, 2.1);
+        const rightTipX = foldX + openPageW * (0.14 + ease * 0.90);
+        const bulge = Math.sin(p * Math.PI) * 32 * lf.curl;
+
+        ctx.save();
+        ctx.fillStyle = `rgba(12, 8, 5, ${0.22 * (1 - p)})`;
+        ctx.beginPath();
+        ctx.moveTo(foldX, topY + 4);
+        ctx.quadraticCurveTo(rightTipX - 6, topY + 12, rightTipX - 10, botY - 4);
+        ctx.lineTo(foldX, botY - 4);
+        ctx.closePath();
+        ctx.fill();
+
+        const leafGrad = ctx.createLinearGradient(foldX, topY, rightTipX, topY);
+        leafGrad.addColorStop(0, '#ddd2be');
+        leafGrad.addColorStop(0.55, lf.isDanger ? '#f8dfdf' : (activeMod === 'golden' ? '#fff8e2' : '#fffdf8'));
+        leafGrad.addColorStop(1, lf.isDanger ? '#ecc2c2' : '#e6dcc9');
+
+        ctx.globalAlpha = Math.max(0.14, 1 - p * 0.72);
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(foldX, topY);
+        ctx.quadraticCurveTo(foldX + (rightTipX - foldX) * 0.65, topY - bulge * 0.55, rightTipX, topY + 6);
+        ctx.lineTo(rightTipX - 6, botY - 6);
+        ctx.quadraticCurveTo(foldX + (rightTipX - foldX) * 0.65, botY + bulge * 0.45, foldX, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(70, 56, 42, 0.18)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawStudioHand(coverX - coverPad + 2, topY, botY, bookH);
+      ctx.restore();
+
+      // Ambient paper dust motes
+      for (let i = motes.length - 1; i >= 0; i--) {
+        const m = motes[i];
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.life -= dt * 1.4;
+        if (m.life <= 0) {
+          motes.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 246, 232, ${m.life * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ongoing floating golden sparkles on the Winning Leaf screen
+      for (let i = winSparkles.length - 1; i >= 0; i--) {
+        const s = winSparkles[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.life -= s.decay * dt;
+        if (s.life <= 0) {
+          winSparkles.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.sin(s.life * Math.PI) * 0.85;
+        ctx.save();
+        ctx.fillStyle = `rgba(245, 218, 148, ${alpha})`;
+        ctx.translate(s.x, s.y);
+        ctx.beginPath();
+        ctx.moveTo(0, -s.size * 1.5);
+        ctx.lineTo(s.size * 0.55, -s.size * 0.55);
+        ctx.lineTo(s.size * 1.5, 0);
+        ctx.lineTo(s.size * 0.55, s.size * 0.55);
+        ctx.lineTo(0, s.size * 1.5);
+        ctx.lineTo(-s.size * 0.55, s.size * 0.55);
+        ctx.lineTo(-s.size * 1.5, 0);
+        ctx.lineTo(-s.size * 0.55, -s.size * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Celebratory foil confetti burst on win
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.vy += 310 * dt;
+        c.vx *= Math.pow(0.42, dt);
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vrot * dt;
+        c.life -= c.decay * dt;
+        if (c.life <= 0) {
+          confetti.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = c.life;
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+
+      // Live percentage progress bar visible all the way through the final phase
+      const gaugeY = botY + 34;
+      const goneW = totalCoverW * progress;
+      const leftW = totalCoverW - goneW;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.beginPath();
+      ctx.roundRect(coverX, gaugeY, totalCoverW, 5, 999);
+      ctx.fill();
+
+      if (goneW > 1) {
+        ctx.fillStyle = 'rgba(212, 185, 138, 0.24)';
+        ctx.beginPath();
+        ctx.roundRect(coverX, gaugeY, goneW, 5, leftW <= 1 ? 999 : [999, 0, 0, 999]);
+        ctx.fill();
+      }
+      if (leftW > 0.5 && !gameOver) {
+        if (inFinalPhase) {
+          const bp = 0.65 + Math.abs(Math.sin(clockSec * 10)) * 0.35;
+          ctx.fillStyle = rgbStr(ALERT_RGB, bp);
+        } else {
+          ctx.fillStyle = activeMod === 'golden' ? '#d4aa52' : rgbStr(alertColor, 0.95);
+        }
+        ctx.beginPath();
+        ctx.roundRect(coverX + goneW, gaugeY, Math.max(2.5, leftW), 5, goneW <= 1 ? 999 : [0, 999, 999, 0]);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(11, 10, 9, 0.55)';
+      [0.25, 0.5, 0.75].forEach((mark) => {
+        ctx.fillRect(coverX + totalCoverW * mark, gaugeY, 1.5, 5);
+      });
+
+      ctx.font = '600 10px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(212, 185, 138, 0.72)';
+      ctx.fillText(
+        gameOver
+          ? `${THICK_PRESETS[activeThicknessKey].label.toUpperCase()} · ${totalPages}P`
+          : `GONE ${Math.round(progress * 100)}%`,
+        coverX,
+        gaugeY + 20
+      );
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = gameOver
+        ? (endOutcome === 'win' ? '#ebd197' : '#ef6d71')
+        : rgbStr(lerpRGB(alertColor, [255, 250, 240], 0.22), 0.95);
+      ctx.fillText(
+        gameOver
+          ? (endOutcome === 'win' ? 'WINNING PAGE!' : 'OVERSHOT')
+          : `${Math.max(0, Math.round(ratio * 100))}% LEFT`,
+        coverX + totalCoverW,
+        gaugeY + 20
+      );
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+      clockSec += dt;
+
+      if (gameOver && !playAgainReady) {
+        const elapsed = now - roundEndedAt;
+        const pct = Math.min(100, Math.round((elapsed / PLAY_AGAIN_LOCK_MS) * 100));
+        if (pct >= lastCooldownStep + 3 || pct === 100) {
+          lastCooldownStep = pct;
+          cooldownBar.style.width = pct + '%';
+        }
+        if (elapsed >= PLAY_AGAIN_LOCK_MS) {
+          playAgainReady = true;
+          newBookBtn.disabled = false;
+          newBookBtn.classList.add('ready');
+          newBookText.textContent = 'Play Again';
+        }
+      }
+
+      // Solo Mode silent auto-resume pause (button stays hidden until resume)
+      if (gameMode === 'solo' && !gameOver && !isFlipping && !isCoasting && soloPauseLeft > 0) {
+        soloPauseLeft -= dt;
+        if (soloPauseLeft <= 0) {
+          soloPauseLeft = 0;
+          playResumeTick();
+          startFlip(true);
+        }
+      }
+
+      if (isCoasting && !gameOver) {
+        const stepPages = Math.min(coastPagesLeft, coastVelocity * dt);
+        coastPagesLeft -= stepPages;
+        coastVelocity *= Math.pow(0.04, dt);
+        pagesLeft = Math.max(0, pagesLeft - stepPages);
+        pageAccumulator += stepPages;
+        flipPhase += stepPages;
+
+        while (pageAccumulator >= 0.85) {
+          pageAccumulator -= 0.85;
+          const r = pagesLeft / totalPages;
+          spawnLeaf(0.8, (1 - r) >= FINAL_PHASE_START);
+          playPaperFlutter(r, (1 - r) >= FINAL_PHASE_START, 0.9);
+        }
+
+        if (pagesLeft <= 0 && !isMercyActive()) {
+          concludeRound('overshoot', flipper, coastSource === 'voice' ? 'Voice' : 'Tap', 0, true);
+        } else if (coastPagesLeft <= 0.02 || coastVelocity < 4) {
+          resolveStopAfterCoast();
+        }
+      }
+
+      if (isFlipping && !gameOver) {
+        const mercy = isMercyActive();
+        const heat = getHeatLevel();
+
+        if (pagesLeft > 0) {
+          const ratio = Math.max(0, pagesLeft / totalPages);
+          const progress = 1 - ratio;
+          const inFinalPhase = progress >= FINAL_PHASE_START;
+
+          if (dynamicSpeedEnabled) {
+            dynNextShiftIn -= dt;
+            if (dynNextShiftIn <= 0) pickNextDynamicTarget(inFinalPhase);
+            dynSpeedMult += (dynTargetMult - dynSpeedMult) * Math.min(1, dt * 4.8);
+          } else {
+            dynSpeedMult = 1.0;
+            dynPaceTag = 'steady';
+          }
+
+          const sizePace = activeThicknessKey === 'thin' ? 0.72 : activeThicknessKey === 'thick' ? 1.15 : 1.0;
+          let diffMult = 1 + Math.min(0.40, heat * 0.06);
+          if (gameMode === '2p' && twoPRoundsPlayed < 2 && heat === 0) diffMult = 0.88;
+          if (activeMod === 'golden') diffMult *= 1.08;
+          if (activeMod === 'turbo' && inFinalPhase) diffMult *= 1.16;
+
+          let basePagesPerSec = (27 + progress * 17) * sizePace * diffMult;
+          currentPagesPerSec = basePagesPerSec * dynSpeedMult;
+
+          if (mercy && progress >= 0.72) {
+            const lagFactor = Math.max(0.56, 0.78 - ((progress - 0.72) / 0.28) * 0.22);
+            currentPagesPerSec = Math.min(currentPagesPerSec * lagFactor, 21);
+          }
+
+          const deltaPages = Math.min(pagesLeft, currentPagesPerSec * dt);
+          pagesLeft = Math.max(0, pagesLeft - deltaPages);
+          pageAccumulator += deltaPages;
+          flipPhase += deltaPages;
+
+          const leafStep = inFinalPhase ? 1.0 : 1.45;
+          while (pageAccumulator >= leafStep) {
+            pageAccumulator -= leafStep;
+            spawnLeaf(Math.min(1.6, (1 - ratio) * dynSpeedMult), inFinalPhase);
+            playPaperFlutter(ratio, inFinalPhase, dynSpeedMult);
+            if (Math.random() < 0.32) spawnMotes(viewW * 0.56, viewH * 0.44, 1);
+          }
+
+          if (pagesLeft <= 0) {
+            if (mercy) {
+              mercyClingLeft = 0.16;
+              spawnLeaf(0.7, true);
+              playPaperFlutter(0, true, 0.85);
+            } else {
+              concludeRound('overshoot', flipper, 'Overshot', 0, false);
+            }
+          } else {
+            updateAlertChip(false);
+          }
+        } else if (mercyClingLeft > 0) {
+          mercyClingLeft -= dt;
+          stackShake = Math.max(stackShake, 1.5);
+          if (mercyClingLeft <= 0) {
+            concludeRound('overshoot', flipper, 'Overshot', 0, false);
+          }
+        }
+      }
+
+      drawBook(dt);
+      requestAnimationFrame(loop);
+    }
+
+    // Mode, Thickness & Settings handlers
+    function setMode(nextMode) {
+      if (gameMode === nextMode) return;
+      gameMode = nextMode;
+      settingsPopover.classList.remove('open');
+      updateSettingsUI();
+      startNewBook(false, false);
+
+      // Ask Player 2's name only when switching into 2P mode for the first time
+      if (nextMode === '2p' && !p2AskedThisSession && playerNames[2] === 'Player 2') {
+        openNamesModal('p2-only');
+      }
+    }
+
+    function setThickness(nextThick) {
+      if (thicknessSetting === nextThick && !gameOver) return;
+      thicknessSetting = nextThick;
+      updateSettingsUI();
+      startNewBook(false, false);
+    }
+
+    modeSoloBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      unlockAudio();
+      setMode('solo');
+    });
+    mode2pBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      unlockAudio();
+      setMode('2p');
+    });
+
+    thickPill.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      const idx = THICK_CYCLE.indexOf(thicknessSetting);
+      setThickness(THICK_CYCLE[(idx + 1) % THICK_CYCLE.length]);
+    });
+
+    rulesBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      settingsPopover.classList.toggle('open');
+    });
+
+    thickRow.addEventListener('pointerup', (e) => {
+      const chip = e.target.closest('.set-chip');
+      if (!chip) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setThickness(chip.dataset.thick);
+    });
+
+    catchRow.addEventListener('pointerup', (e) => {
+      const chip = e.target.closest('.set-chip');
+      if (!chip) return;
+      e.preventDefault();
+      e.stopPropagation();
+      catchWindowPages = Number(chip.dataset.catch);
+      updateSettingsUI();
+      syncUI();
+    });
+
+    speedRow.addEventListener('pointerup', (e) => {
+      const chip = e.target.closest('.set-chip');
+      if (!chip) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dynamicSpeedEnabled = chip.dataset.speed === 'dynamic';
+      pickNextDynamicTarget((1 - pagesLeft / totalPages) >= FINAL_PHASE_START);
+      updateSettingsUI();
+      syncUI();
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (settingsPopover.classList.contains('open') &&
+          !settingsPopover.contains(e.target) &&
+          e.target !== rulesBtn) {
+        settingsPopover.classList.remove('open');
+      }
+    });
+
+    // Desktop keyboard support (Space / Enter / Esc)
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.target.closest('input, textarea')) {
+        if (e.key === 'Enter') saveNames();
+        return;
+      }
+      if (guideOverlay.classList.contains('open') || namesOverlay.classList.contains('open')) {
+        if (e.key === 'Escape') {
+          guideOverlay.classList.remove('open');
+          namesOverlay.classList.remove('open');
+        }
+        return;
+      }
+      if (e.key === 'Escape' && settingsPopover.classList.contains('open')) {
+        settingsPopover.classList.remove('open');
+        return;
+      }
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        settingsPopover.classList.remove('open');
+        unlockAudio();
+        if (gameOver && playAgainReady) {
+          startNewBook(true, gameMode === 'solo');
+        } else {
+          handlePrimaryAction();
+        }
+      }
+    });
+
+    // Primary Flip/Stop button
+    actionBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      settingsPopover.classList.remove('open');
+      unlockAudio();
+      handlePrimaryAction();
+    });
+    actionBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      unlockAudio();
+    }, { passive: false });
+
+    // Protected Play Again button
+    newBookBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      if (playAgainReady) startNewBook(true, gameMode === 'solo');
+    });
+    newBookBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      unlockAudio();
+    }, { passive: false });
+
+    // One-tap Share Score / Challenge card
+    async function shareResult() {
+      const shareUrl = window.location.href;
+      let text = '';
+      if (gameMode === 'solo') {
+        if (endOutcome === 'win') {
+          const marginLabel = lastWinMargin <= 1 ? 'Exact Final Page!' : `${lastWinMargin}p from the end`;
+          text = `📖 Riffle Pro — Grade ${winGrade}!\n🔥 Streak x${soloStreak} · ${soloPoints} pts (Best ${soloBestPoints})\n⚡ ${marginLabel} (${catchWindowPages}p window)\nCan you beat my score? ${shareUrl}`;
+        } else {
+          text = `📖 Riffle Pro — My Best: ${soloBestPoints} pts (Streak x${soloBestStreak}) ⚡\nCan you stop on the last ${catchWindowPages} pages without overshooting?\n${shareUrl}`;
+        }
+      } else {
+        text = `📖 Riffle Pro 2P Duel!\n👑 ${pName(1)} ${scores[1]} – ${scores[2]} ${pName(2)}\nPlay here: ${shareUrl}`;
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Riffle Pro', text });
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        shareBtn.textContent = 'Copied!';
+        setTimeout(() => { shareBtn.textContent = 'Share'; }, 1400);
+      } catch (_) {
+        shareBtn.textContent = 'Ready';
+        setTimeout(() => { shareBtn.textContent = 'Share'; }, 1200);
+      }
+    }
+    shareBtn.addEventListener('click', shareResult);
+
+    async function toggleMic() {
+      if (micEnabled) {
+        micEnabled = false;
+        applyAudioSession();
+        cancelAnimationFrame(micRaf);
+        if (recognition) try { recognition.stop(); } catch (_) {}
+        if (micStream) micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+        micBtn.classList.remove('active', 'hot');
+        micBtnText.textContent = 'Mic';
+        acousticBar.classList.remove('visible');
+        acousticFill.style.width = '0%';
+        syncUI();
+        return;
+      }
+
+      micEnabled = true;
+      unlockAudio();
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+        const source = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        micData = new Uint8Array(analyser.frequencyBinCount);
+
+        ambientFloor = 0.03;
+        micBtn.classList.add('active');
+        micBtnText.textContent = 'On';
+        acousticBar.classList.add('visible');
+        syncUI();
+
+        const monitorMic = (ts) => {
+          if (!micEnabled) return;
+          if (!analyser || !micData) {
+            micRaf = requestAnimationFrame(monitorMic);
+            return;
+          }
+          analyser.getByteTimeDomainData(micData);
+          let sumSq = 0;
+          for (let i = 0; i < micData.length; i++) {
+            const v = (micData[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / micData.length);
+
+          if (rms < ambientFloor * 1.8) {
+            ambientFloor = ambientFloor * 0.96 + rms * 0.04;
+          }
+
+          const triggerLevel = Math.max(0.16, ambientFloor * 3.1);
+          const isHot = rms >= triggerLevel;
+
+          if (isHot && isFlipping) {
+            triggerStop('voice');
+          }
+
+          if (ts - lastMicUiAt >= 50) {
+            lastMicUiAt = ts;
+            const pct = Math.min(100, Math.round((rms / triggerLevel) * 85));
+            acousticFill.style.width = pct + '%';
+            acousticFill.style.background = isHot ? '#d94146' : '#d4b98a';
+            micBtn.classList.toggle('hot', isHot);
+          }
+          micRaf = requestAnimationFrame(monitorMic);
+        };
+        micRaf = requestAnimationFrame(monitorMic);
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          recognition = new SR();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = 'en-IN';
+          recognition.onresult = (event) => {
+            const phrase = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            if (phrase.includes('stop') && isFlipping) triggerStop('voice');
+          };
+          recognition.onerror = () => {};
+          recognition.onend = () => {
+            if (micEnabled) try { recognition.start(); } catch (_) {}
+          };
+          recognition.start();
+        }
+      } catch (_) {
+        micEnabled = false;
+        applyAudioSession();
+        micBtnText.textContent = 'Off';
+      }
+    }
+
+    micBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      settingsPopover.classList.remove('open');
+      toggleMic();
+    });
+    micBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      unlockAudio();
+    }, { passive: false });
+
+    // Translucent User Guide controls
+    function openGuide() {
+      settingsPopover.classList.remove('open');
+      guideOverlay.classList.add('open');
+    }
+
+    function closeGuide() {
+      guideOverlay.classList.remove('open');
+      try { localStorage.setItem(GUIDE_STORAGE_KEY, '1'); } catch (_) {}
+    }
+
+    openGuideBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      openGuide();
+    });
+
+    closeGuideBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      closeGuide();
+    });
+    closeGuideBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      unlockAudio();
+    }, { passive: false });
+
+    guideOverlay.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    guideOverlay.addEventListener('pointerup', (e) => {
+      e.stopPropagation();
+      if (!guideCard.contains(e.target)) {
+        e.preventDefault();
+        unlockAudio();
+        closeGuide();
+      }
+    });
+
+    // Player Names Modal controls (P2-only on first 2P toggle, Both on manual edit)
+    function openNamesModal(scope = 'both') {
+      namesModalScope = scope;
+      settingsPopover.classList.remove('open');
+      p1Input.value = playerNames[1] === 'Player 1' ? '' : playerNames[1];
+      p2Input.value = playerNames[2] === 'Player 2' ? '' : playerNames[2];
+
+      if (scope === 'p2-only') {
+        namesKicker.textContent = '2-Player Mode';
+        namesTitle.textContent = 'Who Is Player 2?';
+        p1Field.style.display = 'none';
+        p2Field.style.display = 'block';
+        saveNamesBtn.textContent = 'Start 2-Player';
+      } else {
+        namesKicker.textContent = '2-Player Setup';
+        namesTitle.textContent = 'Who Is Playing?';
+        p1Field.style.display = 'block';
+        p2Field.style.display = 'block';
+        saveNamesBtn.textContent = 'Save Names';
+      }
+      namesOverlay.classList.add('open');
+    }
+
+    function saveNames() {
+      if (namesModalScope !== 'p2-only') {
+        playerNames[1] = p1Input.value.trim() || 'Player 1';
+      }
+      playerNames[2] = p2Input.value.trim() || 'Player 2';
+      p2AskedThisSession = true;
+      try {
+        localStorage.setItem('riffle_p1_name', playerNames[1]);
+        localStorage.setItem('riffle_p2_name', playerNames[2]);
+      } catch (_) {}
+      namesOverlay.classList.remove('open');
+      unlockAudio();
+      syncUI();
+    }
+
+    openNamesBtn.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openNamesModal('both');
+    });
+    saveNamesBtn.addEventListener('click', saveNames);
+    namesOverlay.addEventListener('click', (e) => {
+      if (!namesCard.contains(e.target)) namesOverlay.classList.remove('open');
+    });
+    [p1Card, p2Card].forEach((card) => {
+      card.addEventListener('pointerup', () => {
+        if (gameMode === '2p' && !isFlipping && !isCoasting && !gameOver) openNamesModal('both');
+      });
+    });
+
+    try {
+      if (!localStorage.getItem(GUIDE_STORAGE_KEY)) openGuide();
+    } catch (_) {
+      openGuide();
+    }
+
+    updateSettingsUI();
+    startNewBook(false, false);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
