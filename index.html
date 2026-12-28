@@ -354,7 +354,7 @@
       transform: translateX(-50%) scale(1);
     }
 
-    /* Prominent Winner + Interactive Dare Card centered right over the open book */
+    /* Compact 2-Part Winner + Dare Card */
     .result-overlay {
       position: absolute;
       inset: 4px 6px 6px;
@@ -430,7 +430,7 @@
       margin-top: 2px;
     }
 
-    /* Prominent Dare Box */
+    /* Prominent Dare Box (Human Dare or Animated Bot Forfeit) */
     .dare-box {
       width: 100%;
       padding: 11px 12px 10px;
@@ -458,31 +458,92 @@
       color: #c92266;
     }
     .dare-box.done .dare-kicker { color: #0e8c58; }
+
+    /* Animated Bot Performer Stage */
+    .bot-stage {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 2px 4px;
+    }
+    .bot-actor {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #ffd059;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      line-height: 1;
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(139, 104, 255, 0.15);
+    }
+    .bot-actor.anim-hop { animation: botHop 0.9s ease-in-out 2; }
+    .bot-actor.anim-spin { animation: botSpin 0.85s ease-in-out 2; }
+    .bot-actor.anim-wiggle { animation: botWiggle 0.75s ease-in-out 2; }
+    .bot-actor.anim-bow { animation: botBow 1.1s ease-in-out 2; }
+    .bot-actor.anim-zoom { animation: botZoom 1.0s ease-in-out 2; }
+    .bot-actor.anim-wobble { animation: botWobble 0.8s ease-in-out 2; }
+
+    @keyframes botHop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-14px) scale(1.12, 0.92); }
+      50% { transform: translateY(0) scale(1.1, 0.88); }
+      75% { transform: translateY(-10px) scale(1.08, 0.94); }
+    }
+    @keyframes botSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.18); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    @keyframes botWiggle {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      20% { transform: rotate(-18deg) translateX(-7px) scale(1.08); }
+      40% { transform: rotate(18deg) translateX(7px) scale(1.08); }
+      60% { transform: rotate(-14deg) translateX(-5px); }
+      80% { transform: rotate(14deg) translateX(5px); }
+    }
+    @keyframes botBow {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      35%, 65% { transform: rotate(32deg) translateY(5px) scale(0.95); }
+    }
+    @keyframes botZoom {
+      0%, 100% { transform: translateX(0) scaleX(1); }
+      25% { transform: translateX(-14px) scaleX(1) rotate(-8deg); }
+      55% { transform: translateX(14px) scaleX(-1) rotate(-8deg); }
+      80% { transform: translateX(-6px) scaleX(1); }
+    }
+    @keyframes botWobble {
+      0%, 100% { transform: scale(1, 1) rotate(0deg); }
+      25% { transform: scale(1.22, 0.78) rotate(-9deg); }
+      50% { transform: scale(0.82, 1.22) rotate(9deg); }
+      75% { transform: scale(1.15, 0.86) rotate(-5deg); }
+    }
+
     .dare-text {
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 900;
       line-height: 1.28;
       color: var(--ink);
     }
-    .dare-actions {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 7px;
+    .bot-stage .dare-text {
+      text-align: left;
+      font-size: 14px;
     }
     .dare-btn {
-      padding: 8px 6px;
+      width: 100%;
+      padding: 9px 10px;
       border-radius: 12px;
       border: none;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
       cursor: pointer;
     }
-    .dare-btn:active { transform: scale(0.96); }
-    .dare-btn.spin {
-      background: #fff;
-      color: var(--purple);
-      border: 1.5px solid #d3c2ff;
-    }
+    .dare-btn:active { transform: scale(0.97); }
     .dare-btn.done-btn {
       background: linear-gradient(180deg, #ff6aa8 0%, #e53880 100%);
       color: #fff;
@@ -943,7 +1004,7 @@
         <canvas id="bookCanvas"></canvas>
         <div class="speech-bubble" id="speechBubble">🐼 "Whoa, close!"</div>
 
-        <!-- Clean 2-Part Winner + Interactive Dare Card -->
+        <!-- Clean 2-Part Winner + Dare Card (Human Dare or Animated Bot Dare) -->
         <div class="result-overlay" id="resultOverlay">
           <div class="result-card" id="resultCard">
             <div class="res-win-row">
@@ -956,11 +1017,15 @@
 
             <div class="dare-box" id="dareBox">
               <div class="dare-kicker" id="dareKicker">🎭 SILLY DARE!</div>
-              <div class="dare-text" id="dareText">Do 3 giant bunny hops! 🐰</div>
-              <div class="dare-actions">
-                <button class="dare-btn spin" id="spinDareBtn" type="button">🎲 New Dare</button>
-                <button class="dare-btn done-btn" id="dareDoneBtn" type="button">✅ Dare Done!</button>
+
+              <div class="bot-stage" id="botStage">
+                <button class="bot-actor" id="botActor" type="button" aria-label="Replay bot dare">🐼</button>
+                <div class="dare-text" id="botDareText"></div>
               </div>
+
+              <div class="dare-text" id="dareText">Do 3 giant bunny hops! 🐰</div>
+
+              <button class="dare-btn done-btn" id="dareDoneBtn" type="button">✅ Dare Done!</button>
             </div>
           </div>
         </div>
@@ -1008,7 +1073,7 @@
           <div class="v-step step-stop">
             <div class="v-icon">🎭</div>
             <div class="v-head">3. WIN &amp; DARE</div>
-            <div class="v-sub">Beat rivals &amp; spin silly dares!</div>
+            <div class="v-sub">Loser does a silly dare!</div>
           </div>
         </div>
 
@@ -1122,8 +1187,10 @@
     const resSub = document.getElementById('resSub');
     const dareBox = document.getElementById('dareBox');
     const dareKicker = document.getElementById('dareKicker');
+    const botStage = document.getElementById('botStage');
+    const botActor = document.getElementById('botActor');
+    const botDareText = document.getElementById('botDareText');
     const dareText = document.getElementById('dareText');
-    const spinDareBtn = document.getElementById('spinDareBtn');
     const dareDoneBtn = document.getElementById('dareDoneBtn');
 
     // Modals
@@ -1304,6 +1371,23 @@
       }
     ];
 
+    // Animated Cartoon Bot Dares (performed live when YOU beat a Challenger!)
+    const BOT_DARES = [
+      { anim: 'anim-bow',    text: '"Bowing down! All hail Your Majesty {P}!" 👑' },
+      { anim: 'anim-hop',    text: '"BOING! BOING! Giant bunny hops for {P}!" 🐰' },
+      { anim: 'anim-spin',   text: '"WHOA—doing dizzy upside-down flips! Weeeee!" 💫' },
+      { anim: 'anim-wiggle', text: '"BREAKING NEWS: {P} is the Flipbook Champion!" 🎤' },
+      { anim: 'anim-zoom',   text: '"Scuttling sideways like a silly crab! Pinch pinch!" 🦀' },
+      { anim: 'anim-wobble', text: '"Eek! I bit into a giant super-sour lemon!" 🍋' },
+      { anim: 'anim-wiggle', text: '"Doing my goofiest jelly wiggle dance for {P}!" 💃' },
+      { anim: 'anim-hop',    text: '"RIBBIT! Doing frog jumps! {P} beat me fair and square!" 🐸' },
+      { anim: 'anim-zoom',   text: '"Tiptoeing away like a super sneaky cartoon ninja!" 🥷' },
+      { anim: 'anim-spin',   text: '"Spinning like a goofy tornado! Don’t laugh, {P}!" 🌪️' },
+      { anim: 'anim-bow',    text: '"Dramatic movie-star bow! Bravo, Superstar {P}!" 🌟' },
+      { anim: 'anim-wobble', text: '"Wobbling like silly purple pudding! Bloop bloop!" 🍮' }
+    ];
+
+    // 38 Kid-Safe Human Dares (for 2P and when a Bot beats you!)
     const SILLY_DARES = [
       'Do 3 giant bunny hops right now! 🐰',
       'Make your absolute funniest silly face for 5 seconds! 🤪',
@@ -1372,7 +1456,7 @@
       return num === 1 ? displayP1Name() : (pNames[2] || 'Player 2');
     }
 
-    // Dare shuffle deck (never repeats until cycled)
+    // Non-repeating shuffled decks for Human Dares and Bot Dares
     let dareDeck = [];
     function drawFreshDare(exclude = '') {
       if (dareDeck.length === 0) {
@@ -1386,6 +1470,23 @@
       if (next === exclude && dareDeck.length > 0) {
         dareDeck.unshift(next);
         next = dareDeck.pop();
+      }
+      return next;
+    }
+
+    let botDareDeck = [];
+    function drawFreshBotDare(excludeObj = null) {
+      if (botDareDeck.length === 0) {
+        botDareDeck = BOT_DARES.slice();
+        for (let i = botDareDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [botDareDeck[i], botDareDeck[j]] = [botDareDeck[j], botDareDeck[i]];
+        }
+      }
+      let next = botDareDeck.pop();
+      if (excludeObj && next.text === excludeObj.text && botDareDeck.length > 0) {
+        botDareDeck.unshift(next);
+        next = botDareDeck.pop();
       }
       return next;
     }
@@ -1428,7 +1529,8 @@
     let isNewSticker = false;
     let newlyUnlockedRival = null;
     let roundDare = '';
-    let dareCompleted = false;
+    let currentBotDare = BOT_DARES[0];
+    let isBotDareActive = false;
 
     // Cheeky Speed Zooms
     let zoomMult = 1.0;
@@ -1665,10 +1767,73 @@
       osc.stop(now + 0.52);
     }
 
+    function playBotTrickSound(anim) {
+      if (!audioCtx) return;
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+
+      if (anim === 'anim-hop') {
+        [420, 560, 720].forEach((p, idx) => {
+          const t = now + idx * 0.14;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p * 0.75, t);
+          osc.frequency.exponentialRampToValueAtTime(p * 1.45, t + 0.09);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        });
+      } else if (anim === 'anim-spin') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.44);
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } else if (anim === 'anim-bow') {
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const t = now + idx * 0.085;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.28);
+        });
+      } else {
+        playFunnyBoing();
+      }
+    }
+
     function playSparkleNote() {
       if (!audioCtx) return;
       const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
       playBubblePop(scale[Math.floor(Math.random() * scale.length)]);
+    }
+
+    function triggerBotPerformance(withConfetti = false) {
+      const anim = currentBotDare.anim;
+      botActor.className = 'bot-actor';
+      void botActor.offsetWidth;
+      botActor.classList.add(anim);
+      playBotTrickSound(anim);
+      if (withConfetti) {
+        burstRainbowConfetti(viewW * 0.45, viewH * 0.5, 36);
+      }
     }
 
     function showSpeech(text, durationMs = 1550) {
@@ -1898,11 +2063,14 @@
       const loseName = displayPName(loser);
 
       dareBox.classList.remove('done');
-      dareDoneBtn.textContent = '✅ Dare Done!';
-      dareCompleted = false;
       dareBox.style.display = 'flex';
+      botActor.className = 'bot-actor';
 
       if (gameMode === '2p') {
+        isBotDareActive = false;
+        botStage.style.display = 'none';
+        dareText.style.display = 'block';
+
         resStickerBtn.textContent = endReason === 'caught' ? wonSticker.emoji : pAvatars[winner];
         resHeadline.textContent = `👑 ${winName} Wins!`;
         resSub.textContent = endReason === 'caught'
@@ -1911,8 +2079,14 @@
 
         dareKicker.textContent = `🎭 ${loseName.toUpperCase()}'S DARE!`;
         dareText.textContent = roundDare;
+        dareDoneBtn.textContent = '✅ Dare Done!';
       } else {
         if (winner === 1) {
+          // Bot performs a live animated cartoon dare!
+          isBotDareActive = true;
+          botStage.style.display = 'flex';
+          dareText.style.display = 'none';
+
           resStickerBtn.textContent = wonSticker.emoji;
           resHeadline.textContent = `👑 ${displayP1Name()} Wins!`;
           resSub.textContent = newlyUnlockedRival
@@ -1921,9 +2095,16 @@
             ? (isNewSticker ? `New ${wonSticker.name} Sticker! ✨` : `Caught the Star Zone! ⭐`)
             : `${rival.name} zoomed past! 🤪`;
 
-          dareKicker.textContent = `🎭 SILLY DARE!`;
-          dareText.textContent = roundDare;
+          botActor.textContent = rival.emoji;
+          dareKicker.textContent = `🎭 ${rival.name.toUpperCase()} DOES THE DARE!`;
+          botDareText.textContent = currentBotDare.text.replace(/\{P\}/g, displayP1Name());
+          dareDoneBtn.textContent = '😂 Haha! Encore!';
         } else {
+          // Bot won — Bot dares YOU!
+          isBotDareActive = false;
+          botStage.style.display = 'none';
+          dareText.style.display = 'block';
+
           resStickerBtn.textContent = rival.emoji;
           resHeadline.textContent = `${rival.emoji} ${rival.name} Wins!`;
           resSub.textContent = endReason === 'short'
@@ -1934,6 +2115,7 @@
 
           dareKicker.textContent = `🎭 ${rival.name.toUpperCase()} DARES YOU!`;
           dareText.textContent = roundDare;
+          dareDoneBtn.textContent = '✅ Dare Done!';
         }
       }
     }
@@ -1966,7 +2148,7 @@
           p1Card.classList.toggle('won', winner === 1);
           p2Card.classList.toggle('won', winner === 2);
           p1RoleEl.textContent = winner === 1 ? 'Winner! 👑' : 'Silly Dare! 😜';
-          p2RoleEl.textContent = winner === 2 ? 'Cheeky Win!' : 'Dizzy! 💫';
+          p2RoleEl.textContent = winner === 2 ? 'Cheeky Win!' : 'Doing Dare! 🎭';
           statusLine.textContent = winner === 1
             ? `🎉 ${myName} beat ${rival.name}!`
             : `😜 ${rival.name} won this round!`;
@@ -2230,6 +2412,7 @@
       newlyUnlockedRival = null;
 
       roundDare = drawFreshDare(roundDare);
+      currentBotDare = drawFreshBotDare(currentBotDare);
 
       if (gameMode === 'solo') {
         const rival = currentRival();
@@ -2279,7 +2462,12 @@
       clearTimeout(resultRevealTimer);
       const revealDelay = reason === 'overshoot' ? 520 : 280;
       resultRevealTimer = setTimeout(() => {
-        if (gameOver) resultOverlay.classList.add('open');
+        if (gameOver) {
+          resultOverlay.classList.add('open');
+          if (isBotDareActive) {
+            triggerBotPerformance(false);
+          }
+        }
       }, revealDelay);
 
       againBtn.disabled = true;
@@ -2945,24 +3133,25 @@
       burstRainbowConfetti(viewW * 0.3, viewH * 0.35, 22);
     });
 
-    spinDareBtn.addEventListener('click', () => {
+    botActor.addEventListener('click', () => {
       unlockAudio();
-      playBubblePop(660);
-      roundDare = drawFreshDare(roundDare);
-      dareText.textContent = roundDare;
-      dareBox.classList.remove('done');
-      dareDoneBtn.textContent = '✅ Dare Done!';
-      dareCompleted = false;
+      triggerBotPerformance(true);
     });
 
     dareDoneBtn.addEventListener('click', () => {
       unlockAudio();
-      playHappyWin();
-      dareCompleted = true;
-      dareBox.classList.add('done');
-      dareDoneBtn.textContent = '🎉 Awesome!';
-      burstRainbowConfetti(viewW * 0.5, viewH * 0.5, 45);
-      if (navigator.vibrate) navigator.vibrate([15, 25, 35]);
+      if (isBotDareActive) {
+        dareBox.classList.add('done');
+        dareDoneBtn.textContent = '😂 Haha! Again!';
+        triggerBotPerformance(true);
+        if (navigator.vibrate) navigator.vibrate([12, 20]);
+      } else {
+        playHappyWin();
+        dareBox.classList.add('done');
+        dareDoneBtn.textContent = '🎉 Awesome!';
+        burstRainbowConfetti(viewW * 0.5, viewH * 0.5, 45);
+        if (navigator.vibrate) navigator.vibrate([15, 25, 35]);
+      }
     });
 
     document.addEventListener('keydown', (e) => {
